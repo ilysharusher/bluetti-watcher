@@ -171,6 +171,13 @@ public sealed class CloudReaderTests : IDisposable
         "error":null,"code":0}
         """;
 
+    /// <summary>A getDeviceLastAlive answer whose fields are all null: no live state on the cloud.</summary>
+    private const string EmptyAliveAnswer = """
+        {"appId":null,"msgId":"MSG-1","msgCode":0,"message":"OK","data":{"allFieldIsNull":true,"timestamp":null,"powerPvIn":null,"powerGridIn":null,
+        "powerAcOut":null,"powerDcOut":null,"powerFeedBack":null,"batterySoc":null,"acSwitch":null,"dcSwitch":null,"pvSwitch":null,"gridSwitch":null},
+        "error":null,"code":0}
+        """;
+
     /// <summary>The station's local time <paramref name="secondsAgo"/> before the test clock, in the clock's zone.</summary>
     private string LocalAgo(int secondsAgo) =>
         TimeZoneInfo.ConvertTime(_clock.GetUtcNow().AddSeconds(-secondsAgo), _clock.Zone).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
@@ -248,9 +255,57 @@ public sealed class CloudReaderTests : IDisposable
     public async Task ReadAsync_AllFieldIsNull_IsNoReading()
     {
         Token(Now);
-        _http.Json(AliveAnswer("2026-10-06 19:59:30", allNull: "true"));
+        _http.Json(EmptyAliveAnswer);
         Assert.Null(await Cloud.ReadAsync(CancellationToken.None));
         Assert.Equal("cloud: no live state from getDeviceLastAlive (every field null)", Assert.Single(_log));
+    }
+
+    // design.md §4 AC2: stations such as EL100V2 return allFieldIsNull: true alongside live fields
+    [Fact]
+    public async Task ReadAsync_AllFieldIsNullTrueWithLiveValues_IsAcceptedOnMainsAndBattery()
+    {
+        Token(Now);
+        _http.Json(AliveAnswer("2026-10-06 19:59:30", soc: "\"100\"", grid: "\"144\"", acOut: "\"144\"", pv: "\"0\"", dc: "\"6\"", acSwitch: "\"1\"", allNull: "true"));
+        var onMains = await Cloud.ReadAsync(CancellationToken.None);
+        Assert.Equal(new Reading(100, 144, 144, "CLOUD_MAINS", InDc: 0, OutDc: 6, Source: "cloud"), onMains);
+        Assert.Equal("", StationDecision.Check(onMains!, new StationState(), T0, Defaults()));
+        Assert.Single(_http.Calls);
+
+        _clock.Now = T0.AddMinutes(1);
+        _http.Json(AliveAnswer("2026-10-06 20:00:30", soc: "\"98\"", grid: "\"0\"", acOut: "\"144\"", pv: "\"0\"", dc: "\"6\"", acSwitch: "\"1\"", allNull: "true"));
+        var onBattery = await Cloud.ReadAsync(CancellationToken.None);
+        Assert.Equal(new Reading(98, 0, 144, "INVERTER_OUTPUT", InDc: 0, OutDc: 6, Source: "cloud"), onBattery);
+        Assert.Equal(Decision.Grid.Off, StationDecision.GridOf(onBattery!));
+        Assert.Equal("", StationDecision.Check(onBattery!, new StationState(), _clock.GetUtcNow(), Defaults()));
+        Assert.Empty(_log);
+    }
+
+    [Fact]
+    public async Task ReadAsync_MissingAllFieldIsNullWithLiveValues_IsAccepted()
+    {
+        Token(Now);
+        _http.Json("""{"msgCode":0,"message":"OK","data":{"timestamp":"2026-10-06 19:59:30","batterySoc":"82","powerGridIn":"144","powerAcOut":"144","powerPvIn":"0","powerDcOut":"6","acSwitch":"1"}}""");
+        var r = await Cloud.ReadAsync(CancellationToken.None);
+        Assert.Equal(new Reading(82, 144, 144, "CLOUD_MAINS", InDc: 0, OutDc: 6, Source: "cloud"), r);
+    }
+
+    [Fact]
+    public async Task ReadAsync_AllFieldIsNullTrue_StillRejectsStaleAllZeroAndMissingTimestamp()
+    {
+        Token(Now);
+        _http.Json(AliveAnswer("2026-10-06 19:57:59", allNull: "true"));
+        Assert.Null(await Cloud.ReadAsync(CancellationToken.None));
+        Assert.Contains("timestamp", Assert.Single(_log), StringComparison.Ordinal);
+
+        using var zeroDoc = JsonDocument.Parse(AliveAnswer(LocalAgo(0), soc: "\"0\"", grid: "\"0\"", acOut: "\"0\"", allNull: "true"));
+        var (_, zeroReading, zeroWhy) = BluettiCloudReader.ParseLastAlive(zeroDoc.RootElement, _clock.GetUtcNow(), _clock.Zone, 120);
+        Assert.Null(zeroReading);
+        Assert.Equal("no live state from getDeviceLastAlive (all values zero)", zeroWhy);
+
+        using var noTsDoc = JsonDocument.Parse("""{"msgCode":0,"message":"OK","data":{"allFieldIsNull":true,"timestamp":null,"batterySoc":"95","powerGridIn":"144","powerAcOut":"144","acSwitch":"1"}}""");
+        var (_, noTsReading, noTsWhy) = BluettiCloudReader.ParseLastAlive(noTsDoc.RootElement, _clock.GetUtcNow(), _clock.Zone, 120);
+        Assert.Null(noTsReading);
+        Assert.Equal("no live state from getDeviceLastAlive (no readable timestamp)", noTsWhy);
     }
 
     [Theory]
@@ -326,7 +381,7 @@ public sealed class CloudReaderTests : IDisposable
         using var history = new CloudHistoryReader(_http);
         _cloud = BluettiCloudReader.ForService(Config(), _http, _clock, _log.Add, store, history);
         _http.Json(AllZeroAnswer);
-        _http.Json(AliveAnswer(LocalAgo(0), allNull: "true"));
+        _http.Json(EmptyAliveAnswer);
         _http.Json(HistoryAnswer("2026-10-06 19:50", "2026-10-06 19:55"));   // T0 is 20:00 +03:00: the newest point is 5 min old
         var r = await new FallbackReader(new QueueReader(), Cloud).ReadAsync(CancellationToken.None);
         Assert.NotNull(r);
@@ -345,11 +400,11 @@ public sealed class CloudReaderTests : IDisposable
         using var history = new CloudHistoryReader(_http);
         _cloud = BluettiCloudReader.ForService(Config(), _http, _clock, _log.Add, store, history);
         _http.Json(AllZeroAnswer);
-        _http.Json(AliveAnswer(LocalAgo(0), allNull: "true"));
+        _http.Json(EmptyAliveAnswer);
         _http.Json(HistoryAnswer("2026-10-06 19:35", "2026-10-06 19:40"));   // 20 min old
         Assert.Null(await Cloud.ReadAsync(CancellationToken.None));
         _clock.Now = T0.AddMinutes(1);
-        _http.Json(AliveAnswer(LocalAgo(0), allNull: "true"));   // within 5 minutes of the last history call: no second one
+        _http.Json(EmptyAliveAnswer);   // within 5 minutes of the last history call: no second one
         Assert.Null(await Cloud.ReadAsync(CancellationToken.None));
         Assert.Equal([Devices, LastAlive, PowerUrl, LastAlive], _http.Calls.Select(c => c.Url));
         Assert.Single(_log, l => l.Contains("no live state", StringComparison.Ordinal));

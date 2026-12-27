@@ -7,10 +7,11 @@ namespace BluettiWatcher.Io;
 internal sealed partial class BluettiCloudReader
 {
     /// <summary>
-    /// design.md §4 AC2: getDeviceLastAlive's flat <c>data</c>, numbers as strings (or numbers, or null). A reading only
-    /// when <c>allFieldIsNull</c> is false, <c>batterySoc</c> is a number and <c>timestamp</c> (the station's local
-    /// "yyyy-MM-dd HH:mm:ss", read in <paramref name="zone"/>) is at most <paramref name="maxAgeSec"/> off
-    /// <paramref name="now"/> either way; else <see cref="NoLiveState"/> with the reason. Powers: grid in = AC in, AC out,
+    /// design.md §4 AC2: getDeviceLastAlive's flat <c>data</c>, numbers as strings (or numbers, or null). A reading when
+    /// <c>batterySoc</c> is numeric, <c>timestamp</c> (the station's local "yyyy-MM-dd HH:mm:ss", read in
+    /// <paramref name="zone"/>) is at most <paramref name="maxAgeSec"/> off <paramref name="now"/> either way, and the
+    /// values are not all zero; else <see cref="NoLiveState"/> with the reason. <c>allFieldIsNull</c> is not gated on
+    /// because some models (such as EL100V2) return <c>true</c> alongside live fields. Powers: grid in = AC in, AC out,
     /// PV in = DC in, DC out; the mode is derived (AC2a) with <c>acSwitch</c> as the AC output's state.
     /// </summary>
     internal static (int? MsgCode, Reading? Reading, string Why) ParseLastAlive(JsonElement root, DateTimeOffset now, TimeZoneInfo zone, int maxAgeSec)
@@ -19,9 +20,11 @@ internal sealed partial class BluettiCloudReader
         if (MsgCode(root) is not { } code) return (null, null, "the live state answer has no msgCode");
         if (code != 0) return (code, null, Invariant($"msgCode {code}"));
         if (!root.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.Object) return (code, null, $"{NoLiveState} (no data)");
-        if (!d.TryGetProperty("allFieldIsNull", out var allNull) || allNull.ValueKind != JsonValueKind.False)
-            return (code, null, $"{NoLiveState} ({NotAllFalseWhy(allNull.ValueKind)})");
-        if (Num(d, "batterySoc") is not { } soc) return (code, null, $"{NoLiveState} (no numeric batterySoc)");
+        if (Num(d, "batterySoc") is not { } soc)
+        {
+            bool everyNull = d.TryGetProperty("allFieldIsNull", out var allNull) && allNull.ValueKind == JsonValueKind.True;
+            return (code, null, $"{NoLiveState} ({(everyNull ? "every field null" : "no numeric batterySoc")})");
+        }
         if (LocalInstant(Str(d, "timestamp"), now, zone) is not { } at) return (code, null, $"{NoLiveState} (no readable timestamp)");
         double age = (now - at).TotalSeconds;
         if (maxAgeSec <= 0 || Math.Abs(age) > maxAgeSec)
@@ -35,8 +38,6 @@ internal sealed partial class BluettiCloudReader
     /// <summary>A number of the live state's <c>data</c>, sent as a string or a number; null when absent, unreadable or not finite.</summary>
     private static double? Num(JsonElement d, string k) =>
         Str(d, k) is { } v && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : null;
-
-    private static string NotAllFalseWhy(JsonValueKind allNull) => allNull == JsonValueKind.True ? "every field null" : "no allFieldIsNull false";
 
     /// <summary>
     /// A local "yyyy-MM-dd HH:mm:ss" in <paramref name="zone"/>; in the hour a clock change repeats, the reading of the two
