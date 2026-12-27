@@ -30,6 +30,7 @@ internal sealed partial class BluettiCloudReader
         if (maxAgeSec <= 0 || Math.Abs(age) > maxAgeSec)
             return (code, null, Invariant($"{NoLiveState} (timestamp {age:0} s off the clock, cloudLiveMaxAgeSec {maxAgeSec})"));
         double? inAc = Num(d, "powerGridIn"), outAc = Num(d, "powerAcOut");
+        if (inAc is null && outAc is null) return (code, null, $"{NoLiveState} (no power values)");
         // A running station is never at 0 % with nothing flowing: the cloud holds no live state for it.
         if (soc == 0 && (inAc ?? 0) == 0 && (outAc ?? 0) == 0) return (code, null, $"{NoLiveState} (all values zero)");
         return (code, new Reading(soc, inAc, outAc, DerivedMode(inAc, outAc, Num(d, "acSwitch") == 1), Num(d, "powerPvIn"), Num(d, "powerDcOut"), Source: "cloud"), "");

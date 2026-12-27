@@ -308,6 +308,22 @@ public sealed class CloudReaderTests : IDisposable
         Assert.Equal("no live state from getDeviceLastAlive (no readable timestamp)", noTsWhy);
     }
 
+    // design.md §4 AC2b: a payload with SOC and timestamp but no power values falls back to history instead of looping on incomplete readings
+    [Fact]
+    public async Task ReadAsync_NoPowerValues_FallsBackToHistory()
+    {
+        Token(Now);
+        using var store = new StationStore(Path.Combine(_dir, "station.db"));
+        using var history = new CloudHistoryReader(_http);
+        WithHistory(store, history);
+        _http.Json(AliveAnswer("2026-10-06 19:59:30", soc: "\"80\"", grid: "null", acOut: "null", allNull: "true"));
+        _http.Json(HistoryAnswer("2026-10-06 19:50", "2026-10-06 19:55"));
+        var r = await new FallbackReader(new QueueReader(), Cloud).ReadAsync(CancellationToken.None);
+        Assert.Equal(new Reading(64, 0, 300, "INVERTER_OUTPUT", Source: "cloud-history"), r! with { InDc = null, OutDc = null });
+        Assert.Equal([LastAlive, PowerUrl], _http.Calls.Select(c => c.Url));
+        Assert.Contains(_log, l => l == "cloud: no live state from getDeviceLastAlive (no power values)");
+    }
+
     [Theory]
     [InlineData("null")]
     [InlineData("\"\"")]

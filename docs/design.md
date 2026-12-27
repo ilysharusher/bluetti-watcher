@@ -204,11 +204,10 @@ file. No answer or log line carries a token.
   `powerPvIn`, OutDc = `powerDcOut`; `lastSource` `cloud`.
 - AC2a: the mode is derived: `powerGridIn` > 0 = `CLOUD_MAINS`; 0 with `acSwitch` 1 and `powerAcOut` > 0 =
   `INVERTER_OUTPUT`; else none (incomplete).
-- AC2b: no numeric SOC (including an all-null answer), no readable timestamp, too old, or all zero is no live state, so
-  a false 0 % never reaches the levels.
-  Then today's newest history point (section 4a) is the reading (`cloud-history`) while at most
-  `cloudHistoryMaxAgeMin` old; at most one history call per 5 minutes, counted in the back-fill's daily cap. Else a
-  miss.
+- AC2b: no numeric SOC (including an all-null answer), no readable timestamp, too old, no power values, or all zero is
+  no live state, so a false 0 % or partial payload never reaches the levels. Then today's newest history point
+  (section 4a) is the reading (`cloud-history`) while at most `cloudHistoryMaxAgeMin` old; at most one history call
+  per 5 minutes, counted in the back-fill's daily cap. Else a miss.
 - AC3: `msgCode` not 0, no station of `type` in the list, HTTP failure or timeout (15 s; no answer at all is retried
   once), or a missing token file = a miss with one log line.
 - AC4: a token expiring within 3 days or `msgCode` 805 is refreshed once
