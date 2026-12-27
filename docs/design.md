@@ -198,12 +198,14 @@ file. No answer or log line carries a token.
 `error` (last read failed).
 
 - AC1: a Bluetooth reading means no cloud call.
-- AC2: a live state is a reading when `allFieldIsNull` is false, `batterySoc` is numeric and `timestamp` (station
-  local time, read in this PC's zone) is within `cloudLiveMaxAgeSec` of the clock. Soc = `batterySoc`, InAc =
-  `powerGridIn`, OutAc = `powerAcOut`, InDc = `powerPvIn`, OutDc = `powerDcOut`; `lastSource` `cloud`.
+- AC2: a live state is a reading when `batterySoc` is numeric and `timestamp` (station local time, read in this PC's
+  zone) is within `cloudLiveMaxAgeSec` of the clock (`allFieldIsNull` is not gated on, as some models such as `EL100V2`
+  return `true` alongside live fields). Soc = `batterySoc`, InAc = `powerGridIn`, OutAc = `powerAcOut`, InDc =
+  `powerPvIn`, OutDc = `powerDcOut`; `lastSource` `cloud`.
 - AC2a: the mode is derived: `powerGridIn` > 0 = `CLOUD_MAINS`; 0 with `acSwitch` 1 and `powerAcOut` > 0 =
   `INVERTER_OUTPUT`; else none (incomplete).
-- AC2b: all null, no numeric SOC, too old, or all zero is no live state, so a false 0 % never reaches the levels.
+- AC2b: no numeric SOC (including an all-null answer), no readable timestamp, too old, or all zero is no live state, so
+  a false 0 % never reaches the levels.
   Then today's newest history point (section 4a) is the reading (`cloud-history`) while at most
   `cloudHistoryMaxAgeMin` old; at most one history call per 5 minutes, counted in the back-fill's daily cap. Else a
   miss.
