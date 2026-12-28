@@ -1,5 +1,10 @@
 using System.Text.Json;
+using BluettiWatcher.Decision;
+using BluettiWatcher.Http;
 using BluettiWatcher.Io;
+using BluettiWatcher.Runtime;
+using BluettiWatcher.Storage;
+using static BluettiWatcher.Tests.Fx;
 
 namespace BluettiWatcher.Tests;
 
@@ -225,5 +230,153 @@ public sealed class CapacityTests : IDisposable
         Assert.Null(cfg.ModelCapacityWh);
         Assert.Null(cfg.EffectiveCapacityWh);
         Assert.Equal("unknown", cfg.CapacitySource);
+    }
+
+    // ---- runtimeCapacityWh invalidation, /api/now nullable capacityWh, and station switch cleanup
+
+    private static string OldModel(long at) =>
+        new FittedRuntime(new LossFit(2, 0.05, 10), null, null, at).Format();
+
+    private static void SeedDischarge(StationStore store, DateTimeOffset end, int minutes)
+    {
+        for (int m = -minutes; m < 0; m++)
+            store.AddReading(end.AddMinutes(m), new Reading(100 - (m + minutes) / 6.0, 0, 200, "INVERTER_OUTPUT"), ReadingStatus.Accepted, "");
+    }
+
+    [Fact]
+    public async Task Upgrade_from_v209_on_EL100V2_clears_poisoned_efficiency_and_model()
+    {
+        using var w = new SourcesWorld(
+            seed: store =>
+            {
+                store.SetMeta(StationApi.LearnedKey, $"0.4;{T0.AddHours(-1).ToUnixTimeSeconds()}");
+                store.SetMeta(StationApi.ModelKey, OldModel(T0.AddHours(-1).ToUnixTimeSeconds()));
+            },
+            config: cfg => { cfg.Type = "EL100V2"; cfg.FittedRuntime = true; });
+        w.Bluetooth.Next.Enqueue(Bat(70));
+        await w.Service.PollAsync(TestContext.Current.CancellationToken);
+
+        var (status, now) = await w.SendAsync(SourcesWorld.Req("GET", "/api/now"));
+        Assert.Equal(200, status);
+        Assert.Equal(1024, now.GetProperty("capacityWh").GetInt32());
+        Assert.Equal(JsonValueKind.Null, now.GetProperty("learnedEfficiency").ValueKind);
+        Assert.Equal("1024", w.Store.GetMeta("runtimeCapacityWh"));
+        Assert.Equal("", w.Store.GetMeta(StationApi.LearnedKey));
+        Assert.NotEqual(OldModel(T0.AddHours(-1).ToUnixTimeSeconds()), w.Store.GetMeta(StationApi.ModelKey));
+    }
+
+    [Fact]
+    public async Task Upgrade_from_v209_on_AC200PL_preserves_learned_efficiency_and_stamps_2304()
+    {
+        string learned = $"0.85;{T0.AddHours(-1).ToUnixTimeSeconds()}";
+        using var w = new SourcesWorld(
+            seed: store => store.SetMeta(StationApi.LearnedKey, learned),
+            config: cfg => { cfg.Type = "AC200PL"; });
+        w.Bluetooth.Next.Enqueue(Bat(70));
+        await w.Service.PollAsync(TestContext.Current.CancellationToken);
+
+        var (status, now) = await w.SendAsync(SourcesWorld.Req("GET", "/api/now"));
+        Assert.Equal(200, status);
+        Assert.Equal(2304, now.GetProperty("capacityWh").GetInt32());
+        Assert.Equal(0.85, now.GetProperty("learnedEfficiency").GetDouble());
+        Assert.Equal("2304", w.Store.GetMeta("runtimeCapacityWh"));
+        Assert.Equal(learned, w.Store.GetMeta(StationApi.LearnedKey));
+    }
+
+    [Fact]
+    public async Task Config_capacity_change_across_restart_clears_cached_efficiency_and_model()
+    {
+        using var w = new SourcesWorld(
+            seed: store =>
+            {
+                store.SetMeta("runtimeCapacityWh", "2304");
+                store.SetMeta(StationApi.LearnedKey, $"0.87;{T0.AddHours(-1).ToUnixTimeSeconds()}");
+                store.SetMeta(StationApi.ModelKey, OldModel(T0.AddHours(-1).ToUnixTimeSeconds()));
+            },
+            config: cfg => { cfg.Type = "AC200PL"; cfg.CapacityWh = 1024; cfg.FittedRuntime = false; });
+        w.Bluetooth.Next.Enqueue(Bat(70));
+        await w.Service.PollAsync(TestContext.Current.CancellationToken);
+
+        var (status, now) = await w.SendAsync(SourcesWorld.Req("GET", "/api/now"));
+        Assert.Equal(200, status);
+        Assert.Equal(1024, now.GetProperty("capacityWh").GetInt32());
+        Assert.Equal(JsonValueKind.Null, now.GetProperty("learnedEfficiency").ValueKind);
+        Assert.Equal("1024", w.Store.GetMeta("runtimeCapacityWh"));
+        Assert.Equal("", w.Store.GetMeta(StationApi.LearnedKey));
+        Assert.Equal("", w.Store.GetMeta(StationApi.ModelKey));
+    }
+
+    [Fact]
+    public async Task Null_capacity_station_emits_null_capacityWh_and_null_learnedEfficiency_on_now()
+    {
+        using var w = new SourcesWorld(
+            seed: store =>
+            {
+                store.SetMeta(StationApi.LearnedKey, $"0.85;{T0.AddHours(-1).ToUnixTimeSeconds()}");
+                store.SetMeta(StationApi.ModelKey, OldModel(T0.AddHours(-1).ToUnixTimeSeconds()));
+            },
+            config: cfg => { cfg.Type = "AC500"; });
+        w.Bluetooth.Next.Enqueue(Bat(70));
+        await w.Service.PollAsync(TestContext.Current.CancellationToken);
+
+        var (status, now) = await w.SendAsync(SourcesWorld.Req("GET", "/api/now"));
+        Assert.Equal(200, status);
+        Assert.Equal(JsonValueKind.Null, now.GetProperty("capacityWh").ValueKind);
+        Assert.Equal(JsonValueKind.Null, now.GetProperty("learnedEfficiency").ValueKind);
+        Assert.Equal(JsonValueKind.Null, now.GetProperty("runtimeSource").ValueKind);
+        Assert.Equal(JsonValueKind.Null, now.GetProperty("hoursLeft").ValueKind);
+        Assert.Equal("", w.Store.GetMeta("runtimeCapacityWh"));
+        Assert.Equal("", w.Store.GetMeta(StationApi.LearnedKey));
+        Assert.Equal("", w.Store.GetMeta(StationApi.ModelKey));
+    }
+
+    [Fact]
+    public async Task Switching_station_deletes_capacity_file_clears_runtime_meta_and_clamps_model_window()
+    {
+        const ulong newStation = 0xAABBCCDDEE02;
+        var c = new ScanConnector();
+        c.Heard.Add(ScanConnector.Station(newStation, "EL100V2240012345"));
+        using var w = new SourcesWorld(
+            seed: store =>
+            {
+                SeedDischarge(store, T0, 200);   // > 3h clean discharge recorded under AC200PL
+                store.SetMeta("runtimeCapacityWh", "4096");
+                store.SetMeta(StationApi.LearnedKey, $"0.88;{T0.AddMinutes(-10).ToUnixTimeSeconds()}");
+                store.SetMeta(StationApi.ModelKey, OldModel(T0.AddMinutes(-10).ToUnixTimeSeconds()));
+            },
+            scanConnector: c,
+            config: cfg =>
+            {
+                cfg.Mac = "11:22:33:44:55:66";
+                cfg.Type = "AC200PL";
+                cfg.PageCapacityWh = 4096;
+                cfg.FittedRuntime = true;
+            });
+        CapacityFile.Write(w.Dir, 4096);
+        Assert.Equal(4096, w.Config.EffectiveCapacityWh);
+
+        Assert.Equal(200, (await w.SendAsync(SourcesWorld.Req("POST", "/api/setup/scan"))).Status);
+        var (status, _) = await w.SendAsync(SourcesWorld.Req("PUT", "/api/setup/station", """{"address":"AA:BB:CC:DD:EE:02","model":"EL100V2"}"""));
+        Assert.Equal(200, status);
+
+        Assert.False(File.Exists(CapacityFile.PathOf(w.Dir)));
+        Assert.Null(w.Config.PageCapacityWh);
+        Assert.Equal(1024, w.Config.EffectiveCapacityWh);
+        Assert.Equal("", w.Store.GetMeta(StationApi.LearnedKey));
+        Assert.Equal("", w.Store.GetMeta(StationApi.ModelKey));
+        Assert.Equal("1024", w.Store.GetMeta("runtimeCapacityWh"));
+
+        // ModelFrom clamps to stationChangedAt so prior AC200PL discharge rows are never fitted for EL100V2.
+        long changed = T0.ToUnixTimeSeconds();
+        Assert.Equal(changed, w.Service.ModelFrom(changed + 3600));
+        w.Bluetooth.Next.Enqueue(Bat(70));
+        await w.Service.PollAsync(TestContext.Current.CancellationToken);
+        var (nowStatus, now) = await w.SendAsync(SourcesWorld.Req("GET", "/api/now"));
+        Assert.Equal(200, nowStatus);
+        Assert.Equal(1024, now.GetProperty("capacityWh").GetInt32());
+        Assert.Equal("config", now.GetProperty("runtimeSource").GetString());
+        var refit = FittedRuntime.Parse(w.Store.GetMeta(StationApi.ModelKey), w.Config);
+        Assert.NotNull(refit);
+        Assert.Equal(0, refit.Fit.CleanHours);
     }
 }

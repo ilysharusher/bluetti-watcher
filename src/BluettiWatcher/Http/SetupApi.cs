@@ -203,8 +203,18 @@ internal sealed class SetupApi(StationConfig config, StationService service, IRe
         service.StationChanged();
         bluetooth?.ForgetStation();
         cloud?.ForgetSerial();
+        try { CapacityFile.Delete(config.DataDir); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            log($"setup: {CapacityFile.FileName} could not be deleted ({e.GetType().Name})");
+        }
+        if (config.PageCapacityWh is not null)
+        {
+            config.PageCapacityWh = null;
+            config.BumpChoice();
+        }
         store?.SetMeta(CloudBackfill.SerialKey, "");
-        store?.SetMeta(StationApi.LearnedKey, "");
+        StationApi.ClearRuntimeMeta(store, config.EffectiveCapacityWh);
     }
 
     /// <summary>[{ id, enabled, available, problem: { code, text } | null }] in polling order.</summary>

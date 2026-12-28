@@ -131,7 +131,9 @@ internal static class DischargeModel
 
     /// <summary>The prior: no idle draw, the configured efficiency for every load.</summary>
     public static LossFit Prior(StationConfig c) =>
-        new(0, 100.0 / ((c.EffectiveCapacityWh ?? 0) * Math.Clamp(c.Efficiency, RuntimeEstimator.LearnedMin, 1)), 0);
+        c.EffectiveCapacityWh is { } cap
+            ? new(0, 100.0 / (cap * Math.Clamp(c.Efficiency, RuntimeEstimator.LearnedMin, 1)), 0)
+            : new(0, double.NaN, 0);
 
     /// <summary>
     /// The loss model by least squares over the stretches (drop = Idle x hours + PerWh x Wh), shrunk toward the prior: the
@@ -144,6 +146,7 @@ internal static class DischargeModel
     public static LossFit Fit(IReadOnlyList<Stretch> stretches, StationConfig c, double priorHours = PriorHours)
     {
         var prior = Prior(c);
+        if (c.EffectiveCapacityWh is null) return prior;
         double hours = 0, wh = 0;
         foreach (var s in stretches.Where(Usable))
         {
@@ -194,9 +197,9 @@ internal static class DischargeModel
         return (idle, perWh);
     }
 
-    /// <summary>The physical bounds: no negative idle draw, 0 &lt;= k &lt; 1 at the configured capacity.</summary>
+    /// <summary>The physical bounds: positive capacity, no negative idle draw, 0 &lt;= k &lt; 1 at the configured capacity.</summary>
     public static bool Physical(LossFit f, StationConfig c) =>
-        double.IsFinite(f.Idle) && f.Idle >= 0 && double.IsFinite(f.K(c)) && f.K(c) >= 0 && f.K(c) < 1;
+        c.EffectiveCapacityWh is > 0 && double.IsFinite(f.Idle) && f.Idle >= 0 && double.IsFinite(f.K(c)) && f.K(c) >= 0 && f.K(c) < 1;
 
     /// <summary>The eco profile's prior weight, in cuts: one or two eco cuts move the ratio and the share only part of the way.</summary>
     public const double EcoPriorCuts = 2;
@@ -320,6 +323,7 @@ internal static class DischargeModel
     /// </summary>
     public static FittedRuntime Learn(IReadOnlyList<HistoryRow> rows, StationConfig c, long nowSec, IReadOnlyList<long>? eco = null)
     {
+        if (c.EffectiveCapacityWh is null) return new(Prior(c), null, null, nowSec);
         eco ??= [];
         long ecoCap = c.RateWindowMin * 60L;
         var cuts = Cuts(rows, c);

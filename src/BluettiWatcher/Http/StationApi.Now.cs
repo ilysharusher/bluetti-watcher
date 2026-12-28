@@ -66,7 +66,7 @@ internal sealed partial class StationApi
         {
             w.WriteStartObject();
             w.WriteString("type", config.Station.Model);
-            w.WriteNumber("capacityWh", config.EffectiveCapacityWh ?? 0);
+            if (config.EffectiveCapacityWh is { } capWh) w.WriteNumber("capacityWh", capWh); else w.WriteNull("capacityWh");
             w.WriteNumber("efficiency", config.Efficiency);
             w.WriteString("mode", ModeLabel(last?.Mode));
             w.WriteString("eco", FlagFileReader.EcoText(flag, now, time.LocalTimeZone));

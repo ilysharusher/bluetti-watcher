@@ -183,6 +183,9 @@ internal sealed partial class StationService(StationConfig config, IStationReade
     /// <summary>Where the drain's history window starts: <see cref="StationConfig.RateWindowMin"/> back, never before the last station change.</summary>
     internal long DrainFrom(long nowSec) => Math.Max(nowSec - config.RateWindowMin * 60L, Interlocked.Read(ref _stationChangedAt));
 
+    /// <summary>Where the fitted model's history window starts: <see cref="StationConfig.RawRetentionDays"/> back, never before the last station change.</summary>
+    internal long ModelFrom(long nowSec) => Math.Max(nowSec - config.RawRetentionDays * 86400L, Interlocked.Read(ref _stationChangedAt));
+
     /// <summary>The levels of the last accepted reading: the configured ones raised by its measured drain.</summary>
     public Thresholds Thresholds => StationDecision.Effective(config, _drain);
 

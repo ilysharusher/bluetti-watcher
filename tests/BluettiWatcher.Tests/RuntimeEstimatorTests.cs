@@ -340,7 +340,7 @@ public sealed class RuntimeEstimatorTests : IDisposable
         rig.Store.Dispose();
         for (int i = 0; i < 2; i++)
             using (var doc = await GetNow(api)) Assert.Equal("config", doc.RootElement.GetProperty("runtimeSource").GetString());
-        Assert.Equal(3, logs.Count);   // the model read, the history read and the meta read, once each
+        Assert.Equal(2, logs.Count);   // the capacity sync and the history read, once each
     }
 
     [Fact]
@@ -624,5 +624,33 @@ public sealed class RuntimeEstimatorTests : IDisposable
         var stale = TenPerHour().Where(r => r.At <= Now - 11 * 60).ToList();
         Assert.NotNull(RuntimeEstimator.Rate(stale, Now, c));
         Assert.Null(RuntimeEstimator.DrainPerHour(Bat(70), stale, Now, c));
+    }
+
+    [Fact]
+    public void Null_capacity_returns_none_for_fallback_and_null_efficiency_but_keeps_rate()
+    {
+        var c = new StationConfig { Type = "AC500" };
+        Assert.Null(c.EffectiveCapacityWh);
+
+        var fallback = RuntimeEstimator.Estimate(Bat(70), [], Now, c, learned: 0.85, model: Model);
+        Assert.Equal(RuntimeEstimate.None, fallback);
+
+        var rated = RuntimeEstimator.Estimate(Bat(70), TenPerHour(), Now, c, learned: 0.85, model: Model);
+        Assert.Equal("rate", rated.Source);
+        Assert.Equal(10.0, rated.RatePerHour);
+        Assert.Equal(6.4, rated.HoursLeft);
+        Assert.Equal(5.9, rated.HoursToHibernate);
+        Assert.Null(rated.MeasuredEfficiency);
+    }
+
+    [Theory]
+    [InlineData(0.1, 0.4)]
+    [InlineData(1.5, 1.0)]
+    public void Fallback_clamps_extreme_configured_efficiency(double configured, double effective)
+    {
+        var c = new StationConfig { Type = "AC200PL", Efficiency = configured };
+        var e = RuntimeEstimator.Estimate(Bat(70), [], Now, c, learned: null);
+        Assert.Equal("config", e.Source);
+        Assert.Equal(Math.Round(2304 * 0.70 * effective / 220, 1), e.HoursLeft);
     }
 }
