@@ -69,7 +69,7 @@ try {
     # default capacity (the page's setup card finds the station), nothing written by the dry run
     $r = Invoke-DryRun
     Check 'fresh, no -Mac, no -CapacityWh: no mac or capacity blocker' ($r.Text -notmatch 'no station MAC|no battery capacity|CapacityWh must') $r.Text
-    Check 'fresh, no -Mac, no -CapacityWh: the template without a mac' ($r.Text -match 'would\s+config: write .+config\.json from the template without a mac \(the page''s setup card finds the station\), capacityWh the default 2304 Wh') $r.Text
+    Check 'fresh, no -Mac, no -CapacityWh: the template without a mac' ($r.Text -match 'would\s+config: write .+config\.json from the template without a mac \(the page''s setup card finds the station\), capacityWh from the station model \(or set it on the page\)') $r.Text
     Check 'fresh, no -Mac, no -CapacityWh: exit 1 only with a blocked line' (($r.Code -eq 1) -eq ($r.Text -match 'blocked:')) "exit $($r.Code)"
     Check 'fresh, no -Mac, no -CapacityWh: no blocked line names the station, mac or capacity' ((Get-StationBlocker $r).Count -eq 0) ((Get-StationBlocker $r) -join ' | ')
     Check 'fresh, no -Mac, no -CapacityWh: nothing written' $r.Unchanged
@@ -83,9 +83,9 @@ try {
     Check '-CapacityWh: the config would carry it' ($r.Text -match 'with mac AA:BB:CC:DD:EE:01 and capacityWh 2048') $r.Text
     Check '-Mac and -CapacityWh: exit 1 only with a blocked line' (($r.Code -eq 1) -eq ($r.Text -match 'blocked:')) "exit $($r.Code)"
 
-    # a new install with -Mac and without -CapacityWh: the default capacity, not blocked
+    # a new install with -Mac and without -CapacityWh: model-based capacity, not blocked
     $r = Invoke-DryRun -Extra @('-Mac', 'AA:BB:CC:DD:EE:01')
-    Check 'no capacity: the default, not blocked' ($r.Text -match 'with mac AA:BB:CC:DD:EE:01, capacityWh the default 2304 Wh' -and $r.Text -notmatch 'no battery capacity') $r.Text
+    Check 'no capacity: from the model, not blocked' ($r.Text -match 'with mac AA:BB:CC:DD:EE:01, capacityWh from the station model \(or set it on the page\)' -and $r.Text -notmatch 'no battery capacity') $r.Text
     Check 'no capacity: nothing written' $r.Unchanged
     foreach ($bad in '0', '-5') {
         $r = Invoke-DryRun -Extra @('-Mac', 'AA:BB:CC:DD:EE:01', '-CapacityWh', $bad)
@@ -95,10 +95,10 @@ try {
     # an existing config (an upgrade): no -CapacityWh needed, the config kept, a missing capacityWh named, not blocked
     $r = Invoke-DryRun -Config '{ "mac": "AA:BB:CC:DD:EE:09" }'
     Check 'upgrade: no capacity problem' ($r.Text -notmatch 'no battery capacity|CapacityWh must') $r.Text
-    Check 'upgrade: no capacityWh named with the default' ($r.Text -match 'it has no capacityWh, so the battery time assumes 2304 Wh') $r.Text
+    Check 'upgrade: no capacityWh named with model fallback' ($r.Text -match 'it has no capacityWh, so known models use their built-in capacity \(or set it on the page\)') $r.Text
     $r = Invoke-DryRun -Config '{ "mac": "AA:BB:CC:DD:EE:09", "capacityWh": 1000 }' -Extra @('-Mac', 'AA:BB:CC:DD:EE:0A', '-CapacityWh', '2048')
     Check 'upgrade: -Mac and -CapacityWh only for a new config' ($r.Text -match 'keep .+config\.json as it is \(-Mac and -CapacityWh are used only for a new config\.json\)') $r.Text
-    Check 'upgrade with capacityWh: no default note' ($r.Text -notmatch 'assumes 2304') $r.Text
+    Check 'upgrade with capacityWh: no fallback note' ($r.Text -notmatch 'built-in capacity|assumes 2304') $r.Text
     Check 'upgrade: unchanged' $r.Unchanged
 
     # the template install.ps1 writes: JSON with the mac and the capacity
