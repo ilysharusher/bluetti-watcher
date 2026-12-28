@@ -379,4 +379,38 @@ public sealed class CapacityTests : IDisposable
         Assert.NotNull(refit);
         Assert.Equal(0, refit.Fit.CleanHours);
     }
+
+    [Fact]
+    public async Task StationChanged_bumps_generation_after_clearing_runtime_meta_even_without_page_capacity()
+    {
+        const ulong newStation = 0xAABBCCDDEE03;
+        var c = new ScanConnector();
+        c.Heard.Add(ScanConnector.Station(newStation, "EL100V2240012346"));
+        using var w = new SourcesWorld(
+            seed: store =>
+            {
+                store.SetMeta(StationApi.RuntimeCapacityKey, "2304");
+                store.SetMeta(StationApi.LearnedKey, $"0.86;{T0.AddMinutes(-5).ToUnixTimeSeconds()}");
+                store.SetMeta(StationApi.ModelKey, OldModel(T0.AddMinutes(-5).ToUnixTimeSeconds()));
+            },
+            scanConnector: c,
+            config: cfg =>
+            {
+                cfg.Mac = "11:22:33:44:55:66";
+                cfg.Type = "AC200PL";
+                cfg.FittedRuntime = true;
+            });
+        Assert.Null(w.Config.PageCapacityWh);
+        long before = w.Config.ChoiceGeneration;
+
+        Assert.Equal(200, (await w.SendAsync(SourcesWorld.Req("POST", "/api/setup/scan"))).Status);
+        var (status, _) = await w.SendAsync(SourcesWorld.Req("PUT", "/api/setup/station", """{"address":"AA:BB:CC:DD:EE:03","model":"EL100V2"}"""));
+        Assert.Equal(200, status);
+
+        // SaveChoice bumps once, then StationChanged bumps unconditionally after clearing runtime meta.
+        Assert.Equal(before + 2, w.Config.ChoiceGeneration);
+        Assert.Equal("", w.Store.GetMeta(StationApi.LearnedKey));
+        Assert.Equal("", w.Store.GetMeta(StationApi.ModelKey));
+        Assert.Equal("1024", w.Store.GetMeta(StationApi.RuntimeCapacityKey));
+    }
 }

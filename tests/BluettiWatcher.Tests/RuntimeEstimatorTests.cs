@@ -653,4 +653,33 @@ public sealed class RuntimeEstimatorTests : IDisposable
         Assert.Equal("config", e.Source);
         Assert.Equal(Math.Round(2304 * 0.70 * effective / 220, 1), e.HoursLeft);
     }
+
+    [Fact]
+    public void Runtime_never_writes_learned_efficiency_when_unread_or_generation_changed()
+    {
+        var cfg = new StationConfig { DataDir = Path.Combine(_dir, "guard") };
+        Directory.CreateDirectory(cfg.DataDir);
+        using var store = new StationStore(Path.Combine(cfg.DataDir, "station.db"));
+        var clock = new ManualClock(T0);
+        using var service = new StationService(cfg, new QueueReader(), new FakeActions(), new FakeHibernator(true), new FixedFlag(Station), store, clock, _ => { });
+        var api = new StationApi(cfg, service, store, clock, T0);
+        long nowSec = T0.ToUnixTimeSeconds();
+        store.SetMeta(StationApi.RuntimeCapacityKey, "2304");
+        store.SetMeta(StationApi.LearnedKey, $"0.75;{nowSec}");
+
+        // Startup: _learnedRead is false while _learnedGeneration == ChoiceGeneration == 0.
+        Assert.False(api.CanWriteLearned(cfg.ChoiceGeneration, nowSec));
+
+        // After Learned() reads the stored efficiency, a current generation may write once the window elapses.
+        Seed(store, -60, -1, m => 80 - (m + 60) / 6);
+        _ = api.Runtime(Bat(70), T0);
+        Assert.Equal($"0.75;{nowSec}", store.GetMeta(StationApi.LearnedKey));
+        Assert.False(api.CanWriteLearned(cfg.ChoiceGeneration, nowSec));
+        Assert.True(api.CanWriteLearned(cfg.ChoiceGeneration, nowSec + cfg.RateWindowMin * 60L));
+
+        // If generation advances, the older generation may no longer write back.
+        long oldGen = cfg.ChoiceGeneration;
+        cfg.BumpChoice();
+        Assert.False(api.CanWriteLearned(oldGen, nowSec + cfg.RateWindowMin * 60L));
+    }
 }

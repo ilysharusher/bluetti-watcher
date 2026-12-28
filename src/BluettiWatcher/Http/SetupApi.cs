@@ -208,13 +208,10 @@ internal sealed class SetupApi(StationConfig config, StationService service, IRe
         {
             log($"setup: {CapacityFile.FileName} could not be deleted ({e.GetType().Name})");
         }
-        if (config.PageCapacityWh is not null)
-        {
-            config.PageCapacityWh = null;
-            config.BumpChoice();
-        }
+        config.PageCapacityWh = null;
         store?.SetMeta(CloudBackfill.SerialKey, "");
         StationApi.ClearRuntimeMeta(store, config.EffectiveCapacityWh);
+        config.BumpChoice();
     }
 
     /// <summary>[{ id, enabled, available, problem: { code, text } | null }] in polling order.</summary>

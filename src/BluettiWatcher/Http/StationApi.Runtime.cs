@@ -190,6 +190,11 @@ internal sealed partial class StationApi
         }
     }
 
+    /// <summary>True when an in-flight <see cref="Runtime"/> measurement may write <see cref="LearnedKey"/> (caller holds <c>_learnGate</c>).</summary>
+    internal bool CanWriteLearned(long generation, long nowSec) =>
+        generation == config.ChoiceGeneration && _learnedRead && _learnedGeneration == generation && config.EffectiveCapacityWh is not null
+        && (_learned is null || nowSec - _learnedAt >= config.RateWindowMin * 60L || nowSec < _learnedAt);
+
     /// <summary>
     /// The battery time for the current reading: the fitted model when it rests on clean data, else the measured rate over
     /// the stored readings, else the formula. A clean window moves the learned efficiency by <see cref="LearnWeight"/>, at
@@ -211,8 +216,7 @@ internal sealed partial class StationApi
         {
             lock (_learnGate)
             {
-                if (generation == config.ChoiceGeneration && _learnedGeneration == generation && config.EffectiveCapacityWh is not null
-                    && (_learned is null || nowSec - _learnedAt >= config.RateWindowMin * 60L || nowSec < _learnedAt))
+                if (CanWriteLearned(generation, nowSec))
                 {
                     double next = Math.Round(RuntimeEstimator.Bound(RuntimeEstimator.Smooth(_learned, m, LearnWeight), config), 3);
                     try
