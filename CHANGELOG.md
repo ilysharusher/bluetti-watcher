@@ -6,6 +6,11 @@ The release notes on GitHub are this file's section for the tag.
 
 ## [Unreleased]
 
+### Fixed
+
+- Cloud source: live readings from `getDeviceLastAlive` whose fields are populated (such as on `EL100V2`) are no longer
+  discarded when the cloud sets `allFieldIsNull` to `true`; empty, stale, and all-zero answers are still rejected.
+
 ## [2.0.8] - 2026-12-22
 
 ### Changed
