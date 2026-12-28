@@ -118,7 +118,7 @@ details summary{cursor:pointer;color:var(--dim);font-size:12px}
 .rfm{font-size:12px;color:var(--dim);margin-right:10px}.rfm.ok{color:var(--ok)}.rfm.bad{color:var(--bad)}
 .ib{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:28px;height:28px;margin-left:6px;border-radius:6px;color:var(--dim)}.ib:hover{background:var(--raised);color:var(--text)}.ib:focus-visible{outline:2px solid var(--accent)}.ib:disabled{cursor:default}.ib svg{width:16px;height:16px}.ib[aria-busy="true"] svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.ofm{margin-top:12px;max-width:520px;font-size:13px}.ofm label{display:block;margin-bottom:6px}.ofr{display:flex;gap:8px;align-items:center}.ofr input{flex:1;min-width:0;min-height:24px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--text);font:inherit;font-size:12px}.ofr input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.slegend{display:flex;gap:8px 18px;color:var(--dim);font-size:12px;flex-wrap:wrap;margin:14px 0 4px}
+.ofm{margin-top:12px;max-width:520px;font-size:13px}.ofm form+form{margin-top:12px}.ofm label{display:block;margin-bottom:6px}.ofr{display:flex;gap:8px;align-items:center}.ofr input{flex:1;min-width:0;min-height:24px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--text);font:inherit;font-size:12px}.ofr input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.slegend{display:flex;gap:8px 18px;color:var(--dim);font-size:12px;flex-wrap:wrap;margin:14px 0 4px}
 .slegend+.dday{margin-top:14px}
 .slegend b{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
 .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
@@ -320,7 +320,10 @@ body.down #gridChip,body.down .top{filter:grayscale(1);opacity:.55}
 
 <!-- Settings (hibernation, notifications, the test notification): always open, painted by the modes script once the engine answered -->
 <div class="card mp" id="setCard" hidden><h2 data-i18n="setTitle"></h2><div class="msg" id="setMsg" role="status" aria-live="polite" hidden></div><div id="modesHib"></div>
-  <form id="outageForm" class="ofm" novalidate hidden><details><summary><span data-i18n="modesAdvanced"></span></summary><label for="outageUrl" data-i18n="outageUrlLabel"></label><div class="ofr"><input id="outageUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setMsg"><button class="b" id="outageSave" data-i18n="outageUrlSave"></button></div></details></form></div>
+  <details id="setMore" class="ofm" hidden><summary><span data-i18n="modesAdvanced"></span></summary>
+    <form id="capForm" novalidate hidden><label for="capWh" data-i18n="capWhLabel"></label><div class="ofr"><input id="capWh" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="setMsg"><button class="b" id="capSave" data-i18n="capWhSave"></button></div></form>
+    <form id="outageForm" novalidate hidden><label for="outageUrl" data-i18n="outageUrlLabel"></label><div class="ofr"><input id="outageUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setMsg"><button class="b" id="outageSave" data-i18n="outageUrlSave"></button></div></form>
+  </details></div>
 
 <!-- Reading source and cloud sign-in (GET /api/cloud): its own card, markup, style and script block -->
 <div class="card" id="srcCard" hidden><div class="bar"><h2 style="margin:0" data-i18n="srcTitle"></h2><span style="flex:1"></span><span class="chip" id="cloudChip"><i></i><span></span></span></div>
@@ -814,6 +817,16 @@ en: {
   err_outage_url_host: "The address must name a site on the internet",
   err_outage_url_long: "The address is too long",
   err_outage_url_save: "The address could not be saved, try again",
+  capWhLabel: "Battery capacity, Wh",
+  capWhSave: "Save",
+  capWhNotSet: "Not set",
+  capSaving: "Saving...",
+  capSaved: "Battery capacity saved.",
+  capCleared: "Using the station's default capacity.",
+  capTryAgain: "Could not save right now; try again.",
+  capNotSaved: "Battery capacity was not saved.",
+  err_capacity_range: "Enter a whole number between 50 and 100000 Wh, or leave blank for the default.",
+  err_capacity_save: "Could not save the battery capacity on disk.",
   n_station_silent: "station silent since {0}",
   n_hibernate_held: "hibernate held back until {0}: the baseline moved at {1}, the battery must stay at or under {2}%",
   n_max_held: "Max held back: battery emergency",
@@ -1433,6 +1446,16 @@ uk: {
   err_outage_url_host: "Адреса має вказувати на сайт в інтернеті",
   err_outage_url_long: "Адреса задовга",
   err_outage_url_save: "Адресу не вдалося зберегти, спробуйте ще раз",
+  capWhLabel: "Ємність батареї, Вт·год",
+  capWhSave: "Зберегти",
+  capWhNotSet: "Не задано",
+  capSaving: "Зберігаємо...",
+  capSaved: "Ємність батареї збережено.",
+  capCleared: "Використовується типова ємність станції.",
+  capTryAgain: "Зараз не вдалося зберегти; спробуйте ще раз.",
+  capNotSaved: "Ємність батареї не збережено.",
+  err_capacity_range: "Введіть ціле число від 50 до 100000 Вт·год або залиште поле порожнім, щоб повернути типову.",
+  err_capacity_save: "Не вдалося зберегти ємність батареї на диск.",
   n_station_silent: "станція мовчить з {0}",
   n_hibernate_held: "гібернацію відкладено до {0}: точка відліку змістилася о {1}, батарея має триматися на рівні {2}% або нижче",
   n_max_held: "Макс не ввімкнено: батарея на аварійному рівні",
@@ -1817,8 +1840,9 @@ ringSvg.onmouseleave = ringSvg.onblur = () => { $('tip').style.display = 'none';
   ringSvg.setAttribute('aria-label', zones.join(', '));
   ringSvg.onfocus = () => { if (!ringSvg.matches(':focus-visible')) return; const b = ringSvg.getBoundingClientRect(), tip = $('tip'); tip.textContent = zones.join('\n'); tip.style.display = 'block'; placeTip(tip, b.left + b.width / 2, b.top + b.height / 2 + 60, true); }; }
 $('pct').textContent = `${now.soc}%`; $('pct').className = 'pct ' + cls(now.soc);
-{ const held = Math.round(D.capacityWh * now.soc / 100);   // in the capacity's unit, which is named once
-  $('wh').textContent = t('whAbout', { now: D.capacityWh >= KWH_FROM ? fmt(held / 1000) : held, cap: uWh(D.capacityWh) }); }
+{ if (D.capacityWh > 0) { const held = Math.round(D.capacityWh * now.soc / 100);   // in the capacity's unit, which is named once
+    $('wh').textContent = t('whAbout', { now: D.capacityWh >= KWH_FROM ? fmt(held / 1000) : held, cap: uWh(D.capacityWh) }); }
+  else $('wh').textContent = ''; }
 $('trend').textContent = now.mains ? mainsText : measured ? t('perHour', { r: fmt(measured) }) : t('discharging');
 
 // Tiles
@@ -1975,7 +1999,7 @@ $('rows').innerHTML = rows.slice(-30).reverse().map((r) => `<tr><td>${dmy(r.t)} 
     $('battKpis').innerHTML = kpi(t('kCuts'), String(cs.length), t('kOnBattery', { d: dur(tot) }))
       + kpi(t('kLongest'), longest ? dur(lenOf(longest)) : '–', longest ? dmy(longest.start) : '')
       + kpi(t('kAvgCut'), cs.length ? dur(tot / cs.length) : '–', '')
-      + kpi(t('kGiven'), `${fmt(e / 1000, 1)}<small>${t('uKWh')}</small>`, t('kCycles', { n: fmt(e / D.capacityWh, 1) }))
+      + kpi(t('kGiven'), `${fmt(e / 1000, 1)}<small>${t('uKWh')}</small>`, D.capacityWh > 0 ? t('kCycles', { n: fmt(e / D.capacityWh, 1) }) : '')
       + kpi(t('kDeepest'), deepest ? `${deepest.socTo}%` : '–', deepest ? t('pctFromToX', { from: deepest.socFrom, x: dmy(deepest.start) }) : '')
       + kpi(t('kAvgLoad'), tot ? `${Math.round(e / (tot / 3600000))}<small>${t('uW')}</small>` : '–', ''); } }
 // Service state: the manual mode, Max's battery hours at the current load, rejected readings and a silent station.
@@ -3540,7 +3564,7 @@ function osPaintMsg() {
 function osPaint() {
   const v = osView;
   $('outageForm').hidden = !v;
-  if (v) { $('setCard').hidden = false; $('outageUrl').placeholder = v.effectiveUrl || ''; }
+  if (v) { $('setCard').hidden = false; $('setMore').hidden = false; $('outageUrl').placeholder = v.effectiveUrl || ''; }
   $('outageSave').disabled = osBusy; $('outageUrl').readOnly = osBusy;
   osPaintCheck();
 }
@@ -3611,6 +3635,66 @@ $('dtekRefresh').onclick = osRefreshNow;
 document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => { osPaintMsg(); osPaintCheck(); }));
 const osReady = osLoad().then((v) => { if (v) $('outageUrl').value = v.url || ''; });
 // --- end of the outage schedule source ---
+
+// --- battery capacity ---
+// The battery capacity override in Settings -> More settings (GET and PUT /api/settings/capacity).
+const CAP_URL = '/api/settings/capacity', CAP_MIN = 50, CAP_MAX = 100000;
+let capView = null, capBusy = false, capMsg = null;
+async function capLoad() {
+  try {
+    const r = await fetch(CAP_URL, { cache: 'no-store' });
+    if (r.ok) {
+      capView = await r.json();
+      if (!capBusy) $('capWh').value = capView && capView.capacityWh != null ? String(capView.capacityWh) : '';
+    } else if (r.status === 404) capView = null;
+  } catch (e) { /* the main poll's stale chip names a service that does not answer */ }
+  capPaint();
+  return capView;
+}
+function capSay(kind, key) { capMsg = { kind, key }; capPaintMsg(); }
+// The Settings card's one message line, shared with the modes panel and outage form through mpMsg: a later write takes it over.
+function capPaintMsg() {
+  if (!capMsg || (capMsg.m && mpMsg !== capMsg.m)) { capMsg = null; return; }
+  capMsg.m = mpMsg = { kind: capMsg.kind, text: t(capMsg.key), set: true };
+  const m = $('setMsg');
+  m.textContent = mpMsg.text; m.className = `msg ${capMsg.kind}`.trim(); m.hidden = false;
+}
+function capPaint() {
+  $('capForm').hidden = !capView;
+  if (capView) {
+    $('setCard').hidden = false;
+    $('setMore').hidden = false;
+    $('capWh').placeholder = capView.effectiveCapacityWh > 0 ? uWh(capView.effectiveCapacityWh) : t('capWhNotSet');
+  }
+  $('capSave').disabled = capBusy; $('capWh').readOnly = capBusy;
+}
+// One save at a time; blank clears back to default, integers in [CAP_MIN, CAP_MAX] override; invalid text stays to be fixed.
+async function capSave() {
+  if (capBusy) return;
+  const raw = String($('capWh').value).trim();
+  let payload;
+  if (raw === '') payload = { capacityWh: null };
+  else {
+    if (!/^\d+$/.test(raw)) { capSay('bad', 'err_capacity_range'); capPaint(); return; }
+    const n = Number(raw);
+    if (!(n >= CAP_MIN && n <= CAP_MAX)) { capSay('bad', 'err_capacity_range'); capPaint(); return; }
+    payload = { capacityWh: n };
+  }
+  capBusy = true; capSay('', 'capSaving'); capPaint();
+  const r = await osWrite('PUT', CAP_URL, payload);
+  capBusy = false;
+  if (r.ok) {
+    if (r.body) capView = r.body;
+    $('capWh').value = capView && capView.capacityWh != null ? String(capView.capacityWh) : '';
+    capSay('ok', raw ? 'capSaved' : 'capCleared');
+    load(true);
+  } else capSay('bad', osRefusal(r, 'capTryAgain', 'capNotSaved'));
+  capPaint();
+}
+$('capForm').onsubmit = (e) => { e.preventDefault(); capSave(); };
+document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => { capPaint(); capPaintMsg(); }));
+const capReady = capLoad();
+// --- end of battery capacity ---
 
 // --- reading sources and setup ---
 // One switch per reading source (GET, PUT /api/reading-sources), the no-station state while every source is off (/api/health
@@ -3829,6 +3913,7 @@ async function setupSave(s, model) {
     const c = s.address ? null : (srcList || []).find((x) => x.id === 'cloud');
     if (c && !c.enabled) await srcSwitch('cloud', true);
     else { await srcLoad(); loadCloud(); load(true); }
+    if (typeof capLoad === 'function') capLoad();
     setupSavedAfter = Math.max(setupLastMs(), (srcHealth && Date.parse(srcHealth.lastAcceptedAt)) || 0);
   } else setupState = { st: 'refused', key: osRefusal(r, 'cloudNotSaved', 'cloudNotSaved'), kind: 'bad' };
   setupPaint();

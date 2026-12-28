@@ -144,7 +144,7 @@ public sealed partial class PageI18nTests
     /// The whole page script, booted in Jint over a stub DOM (every element a recording node), with the page's own start
     /// (the first load) cut off: the test sets the state and calls the page's functions itself.
     /// </summary>
-    private static string WholePage(string page, string test)
+    internal static string WholePage(string page, string test)
     {
         string p = page.Replace("\r\n", "\n", StringComparison.Ordinal);
         var m = Regex.Match(p, @"<script>\n(.*)</script></body></html>", RegexOptions.Singleline);

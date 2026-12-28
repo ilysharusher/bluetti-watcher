@@ -109,6 +109,6 @@ public sealed partial class PageI18nTests
     [Fact]
     public void OutageUrl_SitsUnderADisclosure()
     {
-        Assert.Matches("<details[^>]*><summary><span data-i18n=\"modesAdvanced\"></span></summary><label for=\"outageUrl\"", Page());
+        Assert.Matches("<details[^>]*><summary><span data-i18n=\"modesAdvanced\"></span></summary>(?:(?!</details>).)*<label for=\"outageUrl\"", Page().Replace("\r\n", " ", StringComparison.Ordinal).Replace('\n', ' '));
     }
 }
