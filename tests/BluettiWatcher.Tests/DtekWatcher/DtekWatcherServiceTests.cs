@@ -514,7 +514,7 @@ public sealed class DtekWatcherHttpTests
         });
         Assert.Equal((DtekStatus.Ok, false, "W/\"abc\""), (r.Status, r.NotModified, r.ETag));
         Assert.Equal("07.10.2026 11:43", r.Schedule!.Update);
-        var only = Assert.Single(stub.Seen);
+        var only = Assert.Single(stub.Seen, s => !s.Uri.AbsolutePath.EndsWith("/STATUS.md", StringComparison.Ordinal));
         Assert.Equal(("GET", Dataset, ""), (only.Method, only.Uri.ToString(), only.IfNoneMatch));
     }
 
@@ -525,7 +525,7 @@ public sealed class DtekWatcherHttpTests
         var (r, stub) = await Data(_ => new HttpResponseMessage(HttpStatusCode.NotModified), "W/\"abc\"");
         Assert.Equal((DtekStatus.Ok, true, "W/\"abc\""), (r.Status, r.NotModified, r.ETag));
         Assert.Null(r.Schedule);
-        Assert.Equal("W/\"abc\"", Assert.Single(stub.Seen).IfNoneMatch);
+        Assert.Equal("W/\"abc\"", Assert.Single(stub.Seen, s => s.Uri.ToString() == Dataset).IfNoneMatch);
     }
 
     // design.md §11 DTEK module, rule 15
@@ -737,7 +737,7 @@ public sealed class DtekWatcherHostTests : IDisposable
     public async Task Api_now_shows_both_times_the_source_the_queues_and_the_next_outage()
     {
         var cfg = new StationConfig { DataDir = _dir, Port = Port, DtekWatcher = Config(group: "A", queues: House) };
-        using var source = new FakeSource();
+        using var source = new FakeSource { Dataset = () => FakeSource.Data(TwoDays()) with { CheckedAt = At("2026-10-07 11:58") } };
         using var watcher = new DtekWatcherService(cfg, () => source, new DtekStore(_store), _clock, _ => { });
         await watcher.TickAsync(CancellationToken.None);
         var w = (await Now(cfg, watcher, new QueueReader { Default = Fx.Grid(80) })).GetProperty("dtekWatcher");
@@ -745,6 +745,7 @@ public sealed class DtekWatcherHostTests : IDisposable
             (w.GetProperty("state").GetString(), w.GetProperty("source").GetString(), w.GetProperty("datasetState").GetString(), w.GetProperty("siteState").GetString()));
         Assert.Equal("07.10.2026 11:43", w.GetProperty("update").GetString());
         Assert.Equal(At("2026-10-07 11:45"), w.GetProperty("collectedAt").GetDateTimeOffset());
+        Assert.Equal(At("2026-10-07 11:58"), w.GetProperty("checkedAt").GetDateTimeOffset());
         Assert.Equal(["A", "B", "C"], w.GetProperty("queues").EnumerateArray().Select(q => q.GetString()));
         Assert.Equal(("config", "A", "config"), (w.GetProperty("queuesSource").GetString(), w.GetProperty("queue").GetString(), w.GetProperty("queueSource").GetString()));
         Assert.Equal(At("2026-10-07 17:00"), w.GetProperty("nextStart").GetDateTimeOffset());
