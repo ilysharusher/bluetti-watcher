@@ -63,6 +63,15 @@ internal static class PageCodes
     /// <summary>The refusal codes the page translates as <c>err_</c> + the code, hyphens as underscores.</summary>
     public static IReadOnlyList<string> OutageUrlRefusals { get; } = [OutageUrlHttps, OutageUrlHost, OutageUrlLong, OutageUrlSave];
 
+    // PUT /api/settings/capacity refusals. Kept out of Keys() until the page dictionary entries are added.
+    /// <summary>A body that is not <c>{ "capacityWh": int | null }</c>: only a client other than the page sends one.</summary>
+    internal const string CapacityBody = "capacity-body";
+    internal const string CapacityRange = "capacity-range";
+    internal const string CapacitySave = "capacity-save";
+
+    /// <summary>The battery-capacity refusal codes the page translates as <c>err_</c> + the code, hyphens as underscores.</summary>
+    public static IReadOnlyList<string> CapacityRefusals { get; } = [CapacityRange, CapacitySave];
+
     // The reading-source switches and the first-run setup (docs/api.md): 400 refusals, err_ + the code on the page.
     internal const string SourceUnknown = "source-unknown";
     internal const string StationAddress = "station-address";
