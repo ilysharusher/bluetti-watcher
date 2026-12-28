@@ -139,12 +139,12 @@ internal sealed class Backtester
                 double load = Load(_rows[i]);
                 var m = RuntimeEstimator.Rate(window, at, _c);
                 double eff = RuntimeEstimator.Sound(learned, _c) ?? _c.Efficiency;
-                double perW = 100.0 / (_c.CapacityWh * eff);
+                double perW = 100.0 / ((_c.EffectiveCapacityWh ?? 0) * eff);
                 if (m is { } r)
                 {
                     double perLoad = r.MeanLoad > 0 ? r.Rate / r.MeanLoad : perW;
                     now[i] = r.MeanLoad > 0 ? perLoad * load : r.Rate;
-                    double e = r.MeanLoad / (r.Rate / 100 * _c.CapacityWh);
+                    double e = r.MeanLoad / (r.Rate / 100 * (_c.EffectiveCapacityWh ?? 0));
                     if (r.Clean && double.IsFinite(e) && e > 0 && (learned is null || at - learnedAt >= _c.RateWindowMin * 60L))
                     {
                         learned = Math.Round(RuntimeEstimator.Bound(RuntimeEstimator.Smooth(learned, RuntimeEstimator.Bound(e, _c), Http.StationApi.LearnWeight), _c), 3);
@@ -327,7 +327,7 @@ internal sealed class Backtester
 
         sb.Append("# Battery-time backtest\n\n");
         sb.Append(inv, $"Data: {_rows.Length} accepted readings, {_cuts.Count} cuts, {F(onBattery, "0.0")} h on battery, {allStretches.Count} clean stretches ({F(allStretches.Sum(s => s.Hours), "0.0")} h). ");
-        sb.Append(inv, $"Configured: {c.CapacityWh} Wh, efficiency {c.Efficiency}. Every fitted value is chosen leave-one-cut-out (fit on the other cuts, score the held-out one).\n\n");
+        sb.Append(inv, $"Configured: {c.EffectiveCapacityWh ?? 0} Wh, efficiency {c.Efficiency}. Every fitted value is chosen leave-one-cut-out (fit on the other cuts, score the held-out one).\n\n");
         sb.Append("Cuts (relative, no clock times): ");
         sb.Append(string.Join(", ", _cuts.Select(k => $"{(_rows[k.End].At - _rows[k.Start].At) / 60} min {F(_rows[k.Start].Soc ?? 0, "0")}->{F(_rows[k.End].Soc ?? 0, "0")} %")));
         sb.Append("\n\n## SOC forecast MAE, SOC points (held-out cuts)\n\n");
@@ -367,7 +367,7 @@ internal sealed class Backtester
         sb.Append("\n## Fitted values\n\n");
         sb.Append(inv, $"- Loss model on all cuts: P0 = {F(full.IdleW(c), "0")} W, k = {F(full.K(c), "0.000")}, Wh delivered per 100 % (capacity / (1 + k)) = {F(100 / full.PerWh, "0")} Wh, equivalent efficiency at the mean load = ");
         double meanLoad = allStretches.Sum(s => s.OutWh) / Math.Max(1e-9, allStretches.Sum(s => s.Hours));
-        sb.Append(inv, $"{F(meanLoad / (full.Drain(meanLoad) / 100 * c.CapacityWh), "0.000")} at {F(meanLoad, "0")} W.\n");
+        sb.Append(inv, $"{F(meanLoad / (full.Drain(meanLoad) / 100 * (c.EffectiveCapacityWh ?? 0)), "0.000")} at {F(meanLoad, "0")} W.\n");
         var unshrunk = DischargeModel.Fit(allStretches, c, 0);
         sb.Append(inv, $"- Same without the prior: P0 = {F(unshrunk.IdleW(c), "0")} W, k = {F(unshrunk.K(c), "0.000")}.\n");
         sb.Append(inv, $"- Per fold: P0 {F(fits.Min(f => f.IdleW(c)), "0")}-{F(fits.Max(f => f.IdleW(c)), "0")} W, k {F(fits.Min(f => f.K(c)), "0.000")}-{F(fits.Max(f => f.K(c)), "0.000")}.\n");

@@ -35,7 +35,7 @@ public sealed class DischargeModelTests
             {
                 double load = m / 60 % 2 == 0 ? 120 : 380;
                 rows.Add(Row(at, Math.Ceiling(soc - 1e-9), load));
-                soc -= (p0 + (1 + k) * load) / C.CapacityWh * 100 / 60;
+                soc -= (p0 + (1 + k) * load) / C.EffectiveCapacityWh!.Value * 100 / 60;
             }
             for (int m = 0; m < 30; m++, at += 60) rows.Add(Row(at, 100, 200, mains: true));
         }
@@ -100,7 +100,7 @@ public sealed class DischargeModelTests
     public void A_negative_idle_draw_refits_with_none()
     {
         // drop = 1.2/23.04 per Wh minus 0.5 points an hour: the unbounded fit gives Idle < 0
-        double perWh = 1.2 * 100 / C.CapacityWh;
+        double perWh = 1.2 * 100 / C.EffectiveCapacityWh!.Value;
         Stretch S(double h, double w) => new(perWh * w * h - 0.5 * h, h, w * h);
         var fit = DischargeModel.Fit([S(1, 100), S(1, 400), S(2, 250)], C, priorHours: 0);
         Assert.Equal(0, fit.Idle);
@@ -246,7 +246,7 @@ public sealed class DischargeModelTests
             {
                 double load = on && m >= 4 ? 200 : 300;
                 rows.Add(Row(at, Math.Ceiling(soc - 1e-9), load));
-                soc -= (20 + 1.2 * load) / C.CapacityWh * 100 / 60;
+                soc -= (20 + 1.2 * load) / C.EffectiveCapacityWh!.Value * 100 / 60;
             }
             for (int m = 0; m < 30; m++, at += 60) rows.Add(Row(at, 100, 200, mains: true));
         }

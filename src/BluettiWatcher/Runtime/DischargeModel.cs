@@ -131,7 +131,7 @@ internal static class DischargeModel
 
     /// <summary>The prior: no idle draw, the configured efficiency for every load.</summary>
     public static LossFit Prior(StationConfig c) =>
-        new(0, 100.0 / (c.CapacityWh * Math.Clamp(c.Efficiency, RuntimeEstimator.LearnedMin, 1)), 0);
+        new(0, 100.0 / ((c.EffectiveCapacityWh ?? 0) * Math.Clamp(c.Efficiency, RuntimeEstimator.LearnedMin, 1)), 0);
 
     /// <summary>
     /// The loss model by least squares over the stretches (drop = Idle x hours + PerWh x Wh), shrunk toward the prior: the

@@ -19,7 +19,50 @@ internal sealed class StationConfig
     /// <summary>config.json (or code) named the type: <see cref="Type"/> is not the default stand-in.</summary>
     [JsonIgnore]
     public bool TypeSet { get; private set; }
-    public int CapacityWh { get; set; } = 2304;
+    /// <summary>Configured battery capacity in Wh; null/omitted falls back to <see cref="ModelCapacityWh"/>. Explicit 0 or negative is treated as unknown.</summary>
+    public int? CapacityWh { get; set { field = value; CapacityWhSet = value.HasValue; } }
+
+    /// <summary>config.json (or code) gave a non-null <see cref="CapacityWh"/> value (including 0 or negative, which blocks model fallback).</summary>
+    [JsonIgnore]
+    public bool CapacityWhSet { get; private set; }
+
+    private int _pageCapacityWh;
+
+    /// <summary>The battery capacity saved on the page (<c>capacity.json</c>); null = none. Wins over config.json and the model table.</summary>
+    [JsonIgnore]
+    public int? PageCapacityWh
+    {
+        get { int v = Volatile.Read(ref _pageCapacityWh); return v > 0 ? v : null; }
+        set => Volatile.Write(ref _pageCapacityWh, value is > 0 ? value.Value : 0);
+    }
+
+    /// <summary>Nominal battery capacity in Wh from <see cref="StationCapacities"/> for the active <see cref="Station"/> model; null when modular or unknown.</summary>
+    [JsonIgnore]
+    public int? ModelCapacityWh => StationCapacities.For(Station.Model);
+
+    /// <summary>Resolved battery capacity in Wh: page override, else explicit config value (non-positive stays null), else <see cref="ModelCapacityWh"/>.</summary>
+    [JsonIgnore]
+    public int? EffectiveCapacityWh
+    {
+        get
+        {
+            if (PageCapacityWh is { } page) return page;
+            if (CapacityWhSet) return CapacityWh is > 0 ? CapacityWh : null;
+            return ModelCapacityWh;
+        }
+    }
+
+    /// <summary>Where <see cref="EffectiveCapacityWh"/> comes from: <c>page</c>, <c>config</c>, <c>model</c>, or <c>unknown</c>.</summary>
+    [JsonIgnore]
+    public string CapacitySource
+    {
+        get
+        {
+            if (PageCapacityWh is not null) return "page";
+            if (CapacityWhSet) return CapacityWh is > 0 ? "config" : "unknown";
+            return ModelCapacityWh is not null ? "model" : "unknown";
+        }
+    }
     public double Efficiency { get; set; } = 0.85;
     /// <summary>The battery time comes from the SOC drop over the readings off mains within this many minutes.</summary>
     public int RateWindowMin { get; set; } = 60;

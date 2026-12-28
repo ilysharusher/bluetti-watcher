@@ -129,7 +129,7 @@ internal static class RuntimeEstimator
         }
         double? sound = Sound(learned, c);
         double e = sound ?? c.Efficiency;
-        return new(Cap(c.CapacityWh * soc / 100 * e / load), Cap(c.CapacityWh * Math.Max(0, soc - c.HibernateAt) / 100 * e / load),
+        return new(Cap((c.EffectiveCapacityWh ?? 0) * soc / 100 * e / load), Cap((c.EffectiveCapacityWh ?? 0) * Math.Max(0, soc - c.HibernateAt) / 100 * e / load),
             sound is null ? "config" : "learned", null, null);
     }
 
@@ -137,7 +137,7 @@ internal static class RuntimeEstimator
     private static double? MeasuredEfficiency(MeasuredRate? rate, StationConfig c)
     {
         if (rate is not { } m) return null;
-        double eff = m.MeanLoad / (m.Rate / 100 * c.CapacityWh);
+        double eff = m.MeanLoad / (m.Rate / 100 * (c.EffectiveCapacityWh ?? 0));
         return m.Clean && double.IsFinite(eff) && eff > 0 ? Math.Round(Bound(eff, c), 3) : null;
     }
 
