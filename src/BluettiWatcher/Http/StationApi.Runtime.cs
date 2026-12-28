@@ -54,13 +54,14 @@ internal sealed partial class StationApi
             try
             {
                 string? stored = store.GetMeta(RuntimeCapacityKey);
-                string current = FormatCapacity(config.EffectiveCapacityWh);
+                int? effective = config.EffectiveCapacityWh;
+                string current = FormatCapacity(effective);
                 if (stored is null)
                 {
                     bool hasCached = !string.IsNullOrEmpty(store.GetMeta(LearnedKey)) || !string.IsNullOrEmpty(store.GetMeta(ModelKey));
                     if (hasCached && !string.Equals(current, "2304", StringComparison.Ordinal))
                     {
-                        ClearRuntimeMeta(store, config.EffectiveCapacityWh);
+                        ClearRuntimeMeta(store, effective);
                         ResetRuntimeCaches();
                     }
                     else
@@ -70,7 +71,7 @@ internal sealed partial class StationApi
                 }
                 else if (!string.Equals(stored, current, StringComparison.Ordinal))
                 {
-                    ClearRuntimeMeta(store, config.EffectiveCapacityWh);
+                    ClearRuntimeMeta(store, effective);
                     ResetRuntimeCaches();
                 }
                 _capSyncGeneration = generation;
@@ -178,11 +179,12 @@ internal sealed partial class StationApi
                     long from = service.ModelFrom(nowSec);
                     var rows = store.Readings(from, nowSec + 1, RefitRows);
                     var next = DischargeModel.Learn(rows, config, nowSec, store.EventTimes("eco-on", from, nowSec + 1));
-                    if (generation == config.ChoiceGeneration && config.EffectiveCapacityWh is not null)
+                    if (generation != config.ChoiceGeneration || config.EffectiveCapacityWh is null)
                     {
-                        store.SetMeta(ModelKey, next.Format());
-                        _model = next;
+                        return null;
                     }
+                    store.SetMeta(ModelKey, next.Format());
+                    _model = next;
                 }
                 catch (Exception e) when (e is System.Data.Common.DbException or InvalidOperationException) { Once("model fit", e); }
             }

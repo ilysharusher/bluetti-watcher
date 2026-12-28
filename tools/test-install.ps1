@@ -66,7 +66,7 @@ function Get-StationBlocker($r) { @($r.Out | Where-Object { $_ -match 'blocked:'
 
 try {
     # installs without -Mac and -CapacityWh on a fresh directory: no blocker, the template without a mac and with the
-    # default capacity (the page's setup card finds the station), nothing written by the dry run
+    # model-based capacity (the page's setup card finds the station), nothing written by the dry run
     $r = Invoke-DryRun
     Check 'fresh, no -Mac, no -CapacityWh: no mac or capacity blocker' ($r.Text -notmatch 'no station MAC|no battery capacity|CapacityWh must') $r.Text
     Check 'fresh, no -Mac, no -CapacityWh: the template without a mac' ($r.Text -match 'would\s+config: write .+config\.json from the template without a mac \(the page''s setup card finds the station\), capacityWh from the station model \(or set it on the page\)') $r.Text

@@ -107,8 +107,8 @@ and needs 3.24.0 or later; with an older one it does not start and `service.log`
   <img src="docs/media/setup.png" alt="The setup card: a station found by Bluetooth and the stations of a BLUETTI account, each with its Use this station button" width="820">
 </p>
 
-`-Mac AA:BB:CC:DD:EE:FF` skips the search; `-CapacityWh <Wh>` sets the battery capacity (the time left assumes 2304 Wh
-without it).
+`-Mac AA:BB:CC:DD:EE:FF` skips the search; known models use their built-in battery capacity automatically, and
+`-CapacityWh <Wh>` (or Settings → More settings on the page) sets it explicitly for other stations or expansion packs.
 
 The installer writes `%LOCALAPPDATA%\bluetti-watcher` (`bin\`, `config.json`, `station.db`, `service.log`), registers the
 logon task `BluettiWatcher` (current user, not elevated), starts it and waits for `/api/health`, registers the wake task
@@ -128,8 +128,8 @@ Without the broker the service runs fine; only the actions that need it report s
 
 - **Dashboard**: the `Bluetti Watcher` shortcut, or `http://127.0.0.1:18940/`. The switch in the header picks Auto or a
   mode. The Power modes panel says what each mode does in plain words and edits modes, their actions and the Auto
-  rules. The Settings card turns hibernation and notifications on or off, sends a test notification and holds the outage
-  schedule's address.
+  rules. The Settings card turns hibernation and notifications on or off, sends a test notification and holds the battery
+  capacity and the outage schedule's address.
 - **Tray icon**: the charge as digits over a bar, green on mains, amber on battery, grey with no fresh reading. The
   tooltip gives the watts, the mode and the time left; a click opens Auto, every mode, "Open panel" and "Exit tray"
   (hides the icon until the service restarts; the service keeps running).

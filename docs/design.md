@@ -310,7 +310,7 @@ Levels apply always, manual Max included.
   `modes.json` and `modes-journal.jsonl` and writes neither (section 12, 6 and 7): its mode, rules and records end with it.
   In `station.db` it writes what it observed (readings, cloud history, what is learned of them, the outage schedule,
   the station's alarms and grid alerts); its decision state, wake and other events stay in memory and end with it. What
-  a person saves on the page elsewhere (station, sources, notifications, schedule address, cloud sign-in) is written.
+  a person saves on the page elsewhere (station, sources, battery capacity, notifications, schedule address, cloud sign-in) is written.
 
 ## 7. Battery time
 
