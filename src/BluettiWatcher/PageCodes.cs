@@ -63,6 +63,15 @@ internal static class PageCodes
     /// <summary>The refusal codes the page translates as <c>err_</c> + the code, hyphens as underscores.</summary>
     public static IReadOnlyList<string> OutageUrlRefusals { get; } = [OutageUrlHttps, OutageUrlHost, OutageUrlLong, OutageUrlSave];
 
+    // PUT /api/settings/capacity refusals.
+    /// <summary>A body that is not <c>{ "capacityWh": int | null }</c>: only a client other than the page sends one.</summary>
+    internal const string CapacityBody = "capacity-body";
+    internal const string CapacityRange = "capacity-range";
+    internal const string CapacitySave = "capacity-save";
+
+    /// <summary>The battery-capacity refusal codes the page translates as <c>err_</c> + the code, hyphens as underscores.</summary>
+    public static IReadOnlyList<string> CapacityRefusals { get; } = [CapacityRange, CapacitySave];
+
     // The reading-source switches and the first-run setup (docs/api.md): 400 refusals, err_ + the code on the page.
     internal const string SourceUnknown = "source-unknown";
     internal const string StationAddress = "station-address";
@@ -114,9 +123,10 @@ internal static class PageCodes
     /// <summary>The Auto rule kinds as /api/modes sends them (<c>ConditionKind</c>; a test compares the enum).</summary>
     public static IReadOnlyList<string> ConditionKinds { get; } = ["mainsOffFor", "mainsOnFor", "socBelow", "cutWithin", "timeWindow"];
 
-    /// <summary>The page's dictionary keys for every code, the setup and switch refusals as <c>err_</c> + the code.</summary>
+    /// <summary>The page's dictionary keys for every code, the setup, switch and capacity refusals as <c>err_</c> + the code.</summary>
     public static IEnumerable<string> Keys() =>
         Notes.Select(c => "n_" + c).Concat(Values.Select(c => "v_" + c)).Concat(OutputModes.Select(c => "om_" + c))
             .Concat(ActionStatuses.Select(c => "st_" + c)).Concat(ConditionKinds.Select(c => "ck_" + c)).Concat(SetupRefusals.Select(c => "err_" + c))
+            .Concat(CapacityRefusals.Select(c => "err_" + c))
             .Select(k => k.Replace('-', '_'));
 }

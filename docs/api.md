@@ -21,6 +21,7 @@ The service listens on `http://127.0.0.1:<port>/` (`port`, default 18940) and on
 | GET, POST, PUT, DELETE | `/api/setup/models`, `/api/setup/scan`, `/api/setup/cloud-devices`, `/api/setup/station` | Host; POST, PUT, DELETE write | [Setup](#reading-sources-and-first-run-setup) |
 | GET, PUT | `/api/settings/notifications` | Host; PUT write | [Notifications](#get-apisettingsnotifications-put-apisettingsnotifications) |
 | POST | `/api/settings/notifications/test` | write | [Test notification](#post-apisettingsnotificationstest) |
+| GET, PUT | `/api/settings/capacity` | Host; PUT write | [Battery capacity](#get-apisettingscapacity-put-apisettingscapacity) |
 | GET, PUT | `/api/settings/outage-schedule` | Host; PUT write | [Outage schedule source](#get-apisettingsoutage-schedule-put-apisettingsoutage-schedule) |
 | POST | `/api/settings/outage-schedule/refresh` | write | [Outage schedule source](#get-apisettingsoutage-schedule-put-apisettingsoutage-schedule) |
 | GET, POST, PUT, DELETE | `/api/modes`, `/api/modes/...`, `/api/settings/hibernate` | Host; writes write | [Power modes](#power-modes-modesengine--v2) |
@@ -68,7 +69,7 @@ failed, at most 7 s, and answers at once when none waits. Every wait counts agai
 
 | Field | Meaning |
 |---|---|
-| `type`, `capacityWh`, `efficiency` | From the configuration. |
+| `type`, `capacityWh`, `efficiency` | Active station model, resolved battery capacity in Wh (integer or `null` when unknown, from `capacity.json`, `config.json` or the model table), and configured efficiency. |
 | `mode`, `modeCode` | The station's output mode, readable (`inverter output`) and raw (`INVERTER_OUTPUT`, `CLOUD_MAINS`, `BLE_MAINS`, ...). |
 | `eco`, `ecoNote` | The power mode in words (`""` when normal) and as a note. |
 | `manual` | The page's choice: `auto`, `eco`, `max`. |
@@ -268,6 +269,33 @@ Invoke-RestMethod -Method Put -Uri http://127.0.0.1:18940/api/settings/notificat
 
 Shows one "Test notification" whatever the switches say; write guard, no body. 200 `{ "sent": true }` once handed to
 the tray icon · 503 the service shows no tray icon (`tray` off, or not in the signed-in session).
+
+## GET /api/settings/capacity, PUT /api/settings/capacity
+
+The battery capacity override saved on the page (`capacity.json`), resolved as in
+[design.md](design.md#7-battery-time). GET answers:
+
+| Field | Meaning |
+|---|---|
+| `capacityWh` | The override saved in `capacity.json` (integer Wh), or `null` when none is set. |
+| `effectiveCapacityWh` | The capacity in force (integer Wh), or `null` when unknown. |
+| `source` | Where `effectiveCapacityWh` comes from: `page`, `config`, `model` or `unknown`. |
+| `modelCapacityWh` | The built-in nominal capacity for the active model, or `null` for modular or unknown models. |
+
+PUT `{ "capacityWh": <integer 50..100000 | null> }`, behind the write guard (`X-Station: 1` and same-origin or absent
+`Origin`), answers 200 with the GET's shape. `null` deletes `capacity.json` and falls back to `config.json` or the
+model table. Changing `effectiveCapacityWh` clears cached `runtimeEfficiency` and `runtimeModel` and updates
+`runtimeCapacityWh`. Refusals carry `{ "code", "text" }`:
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `capacity-body` | The body is not `{ "capacityWh": <int or null> }`. |
+| 400 | `capacity-range` | The value is outside `50..100000` Wh. |
+| 500 | `capacity-save` | `capacity.json` could not be written or deleted; nothing changed. |
+
+```powershell
+Invoke-RestMethod -Method Put -Uri http://127.0.0.1:18940/api/settings/capacity -Headers @{ 'X-Station' = '1' } -ContentType 'application/json' -Body '{"capacityWh":2048}'
+```
 
 ## GET /api/settings/outage-schedule, PUT /api/settings/outage-schedule
 

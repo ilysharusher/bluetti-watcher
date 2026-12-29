@@ -340,7 +340,7 @@ public sealed class RuntimeEstimatorTests : IDisposable
         rig.Store.Dispose();
         for (int i = 0; i < 2; i++)
             using (var doc = await GetNow(api)) Assert.Equal("config", doc.RootElement.GetProperty("runtimeSource").GetString());
-        Assert.Equal(3, logs.Count);   // the model read, the history read and the meta read, once each
+        Assert.Equal(2, logs.Count);   // the capacity sync and the history read, once each
     }
 
     [Fact]
@@ -624,5 +624,62 @@ public sealed class RuntimeEstimatorTests : IDisposable
         var stale = TenPerHour().Where(r => r.At <= Now - 11 * 60).ToList();
         Assert.NotNull(RuntimeEstimator.Rate(stale, Now, c));
         Assert.Null(RuntimeEstimator.DrainPerHour(Bat(70), stale, Now, c));
+    }
+
+    [Fact]
+    public void Null_capacity_returns_none_for_fallback_and_null_efficiency_but_keeps_rate()
+    {
+        var c = new StationConfig { Type = "AC500" };
+        Assert.Null(c.EffectiveCapacityWh);
+
+        var fallback = RuntimeEstimator.Estimate(Bat(70), [], Now, c, learned: 0.85, model: Model);
+        Assert.Equal(RuntimeEstimate.None, fallback);
+
+        var rated = RuntimeEstimator.Estimate(Bat(70), TenPerHour(), Now, c, learned: 0.85, model: Model);
+        Assert.Equal("rate", rated.Source);
+        Assert.Equal(10.0, rated.RatePerHour);
+        Assert.Equal(6.4, rated.HoursLeft);
+        Assert.Equal(5.9, rated.HoursToHibernate);
+        Assert.Null(rated.MeasuredEfficiency);
+    }
+
+    [Theory]
+    [InlineData(0.1, 0.4)]
+    [InlineData(1.5, 1.0)]
+    public void Fallback_clamps_extreme_configured_efficiency(double configured, double effective)
+    {
+        var c = new StationConfig { Type = "AC200PL", Efficiency = configured };
+        var e = RuntimeEstimator.Estimate(Bat(70), [], Now, c, learned: null);
+        Assert.Equal("config", e.Source);
+        Assert.Equal(Math.Round(2304 * 0.70 * effective / 220, 1), e.HoursLeft);
+    }
+
+    [Fact]
+    public void Runtime_never_writes_learned_efficiency_when_unread_or_generation_changed()
+    {
+        var cfg = new StationConfig { DataDir = Path.Combine(_dir, "guard") };
+        Directory.CreateDirectory(cfg.DataDir);
+        using var store = new StationStore(Path.Combine(cfg.DataDir, "station.db"));
+        var clock = new ManualClock(T0);
+        using var service = new StationService(cfg, new QueueReader(), new FakeActions(), new FakeHibernator(true), new FixedFlag(Station), store, clock, _ => { });
+        var api = new StationApi(cfg, service, store, clock, T0);
+        long nowSec = T0.ToUnixTimeSeconds();
+        store.SetMeta(StationApi.RuntimeCapacityKey, "2304");
+        store.SetMeta(StationApi.LearnedKey, $"0.75;{nowSec}");
+
+        // Startup: _learnedRead is false while _learnedGeneration == ChoiceGeneration == 0.
+        Assert.False(api.CanWriteLearned(cfg.ChoiceGeneration, nowSec));
+
+        // After Learned() reads the stored efficiency, a current generation may write once the window elapses.
+        Seed(store, -60, -1, m => 80 - (m + 60) / 6);
+        _ = api.Runtime(Bat(70), T0);
+        Assert.Equal($"0.75;{nowSec}", store.GetMeta(StationApi.LearnedKey));
+        Assert.False(api.CanWriteLearned(cfg.ChoiceGeneration, nowSec));
+        Assert.True(api.CanWriteLearned(cfg.ChoiceGeneration, nowSec + cfg.RateWindowMin * 60L));
+
+        // If generation advances, the older generation may no longer write back.
+        long oldGen = cfg.ChoiceGeneration;
+        cfg.BumpChoice();
+        Assert.False(api.CanWriteLearned(oldGen, nowSec + cfg.RateWindowMin * 60L));
     }
 }

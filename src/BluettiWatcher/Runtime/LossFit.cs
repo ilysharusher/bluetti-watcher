@@ -14,9 +14,9 @@ internal readonly record struct LossFit(double Idle, double PerWh, double CleanH
     /// <summary>SOC points an hour at <paramref name="load"/> W.</summary>
     public double Drain(double load) => Idle + PerWh * Math.Max(0, load);
 
-    /// <summary>P0, the idle draw in W at the configured capacity.</summary>
-    public double IdleW(StationConfig c) => Idle * c.CapacityWh / 100;
+    /// <summary>P0, the idle draw in W at the configured capacity; NaN when capacity is unknown.</summary>
+    public double IdleW(StationConfig c) => c.EffectiveCapacityWh is { } cap ? Idle * cap / 100 : double.NaN;
 
-    /// <summary>k, the proportional loss at the configured capacity.</summary>
-    public double K(StationConfig c) => PerWh * c.CapacityWh / 100 - 1;
+    /// <summary>k, the proportional loss at the configured capacity; NaN when capacity is unknown.</summary>
+    public double K(StationConfig c) => c.EffectiveCapacityWh is { } cap ? PerWh * cap / 100 - 1 : double.NaN;
 }

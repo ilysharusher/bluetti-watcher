@@ -35,7 +35,7 @@ enabled and started, a bin that never passed the health check replaced by bin.ol
 -Apply:
   1. config.json: written from a template only when there is none (with -Mac as the station's address and -CapacityWh
      as its battery capacity in Wh, both optional: without -Mac the page's setup card finds the station, without
-     -CapacityWh the default 2304 Wh applies); an existing one is never changed. A config without a mac installs too.
+     -CapacityWh known models use their built-in capacity); an existing one is never changed. A config without a mac installs too.
   2. the exe into the staging directory <data dir>\bin.new, never into the live bin: copied from the release, or
      published (tools/publish.ps1; -Fallback = trimmed self-contained single file instead of NativeAOT), then its
      service twin BluettiWatcherService.exe written beside it (the same exe with the Windows GUI subsystem: the task
@@ -169,14 +169,15 @@ if ($Broker) {
 }
 
 # The fresh config.json: the station's address and battery capacity when given; every other key keeps its default
-# (docs/configuration.md). Without -Mac the page's setup card finds the station; without -CapacityWh the default 2304 Wh.
+# (docs/configuration.md). Without -Mac the page's setup card finds the station; without -CapacityWh known models use
+# their built-in capacity (or set it on the page).
 function New-WatcherConfigText([string] $Address, [int] $Capacity) {
     $keys = @()
     if ($Address) { $keys += "  `"mac`": `"$Address`"" }
     if ($Capacity -gt 0) { $keys += "  `"capacityWh`": $Capacity" }
     $lines = @('{', '  // Every key and its default: docs/configuration.md. The service reads this file at start.')
     if (-not $Address) { $lines += '  // "mac": "AA:BB:CC:DD:EE:FF" - or find the station on the page (http://127.0.0.1:<port>/, the setup card)' }
-    if ($Capacity -le 0) { $lines += '  // "capacityWh": 2304 - the battery capacity in Wh, from the station''s spec sheet' }
+    if ($Capacity -le 0) { $lines += '  // "capacityWh": 1024 - optional; known models use their built-in capacity, or set it on the page' }
     if ($keys) { $lines += $keys -join ",`n" }
     ($lines + '}') -join "`n"
 }
@@ -201,7 +202,7 @@ if (Test-Path -LiteralPath $config) {
         elseif ($station -and $station -notmatch $macPattern) { $problems += "the mac in $config is not a Bluetooth address: $station" }
         $newOnly = @($(if ($Mac) { '-Mac' }), $(if ($PSBoundParameters.ContainsKey('CapacityWh')) { '-CapacityWh' }) | Where-Object { $_ })
         $configNote = "keep $config as it is$(if ($newOnly) { " ($($newOnly -join ' and ') $(if ($newOnly.Count -gt 1) { 'are' } else { 'is' }) used only for a new config.json)" })"
-        if ($keys -cnotcontains 'capacityWh') { $configNote += "; it has no capacityWh, so the battery time assumes 2304 Wh (add `"capacityWh`" for another station)" }
+        if ($keys -cnotcontains 'capacityWh') { $configNote += "; it has no capacityWh, so known models use their built-in capacity (or set it on the page)" }
         if (-not $station) { $configNote += "; it has no mac: the page's setup card finds the station (or the cloud reads it)" }
     }
     catch { $problems += "$config cannot be read as JSON: $($_.Exception.Message)" }
@@ -210,7 +211,7 @@ else {
     $station = $Mac.Trim()
     if ($station -and $station -notmatch $macPattern) { $problems += "-Mac is not a Bluetooth address: $station" }
     if ($PSBoundParameters.ContainsKey('CapacityWh') -and $CapacityWh -le 0) { $problems += "-CapacityWh must be a positive number of Wh: $CapacityWh" }
-    $configNote = "write $config from the template$(if ($station) { " with mac $station" } else { ' without a mac (the page''s setup card finds the station)' })$(if ($CapacityWh -gt 0) { " and capacityWh $CapacityWh" } else { ', capacityWh the default 2304 Wh' })"
+    $configNote = "write $config from the template$(if ($station) { " with mac $station" } else { ' without a mac (the page''s setup card finds the station)' })$(if ($CapacityWh -gt 0) { " and capacityWh $CapacityWh" } else { ', capacityWh from the station model (or set it on the page)' })"
 }
 if ($wakeName) {
     $nameVerdict = Test-WatcherWakeTaskName $wakeName $task

@@ -63,6 +63,7 @@ internal sealed partial class StationApi(StationConfig config, StationService se
         if (setup is not null && await setup.RouteAsync(r, ct) is { } setupAnswer) return setupAnswer;
         if (await CloudRouteAsync(r, ct) is { } cloudAnswer) return cloudAnswer;
         if (OutageScheduleRoute(r) is { } outageAnswer) return outageAnswer;
+        if (CapacityRoute(r) is { } capacityAnswer) return capacityAnswer;
         if (string.Equals(r.Path, Tray.NotificationSettingsApi.Route, StringComparison.Ordinal) && notificationSettings is not null) return Tray.NotificationSettingsApi.Handle(r, notificationSettings, config.Port);
         if (string.Equals(r.Path, Tray.NotificationSettingsApi.TestRoute, StringComparison.Ordinal)) return Tray.NotificationSettingsApi.HandleTest(r, SendTestNotice, config.Port);
         if (!string.Equals(r.Method, "GET", StringComparison.Ordinal)) return HttpResponse.MethodNotAllowed("GET");

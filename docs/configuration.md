@@ -77,7 +77,7 @@ A fuller file. Every value shown is the default except `mac`, `capacityWh`, `act
 |---|---|---|---|
 | `mac` | string | none | The station's Bluetooth address, `AA:BB:CC:DD:EE:FF` (the BLUETTI app or Windows Bluetooth settings show it). Not needed when the cloud alone reads the station, or when a station is saved on the page (`station.json` wins over `mac` and `type`). An address that does not parse is reported in `/api/health` `problem`. |
 | `type` | string | `AC200PL` | The model as BLUETTI names it; also matched against the cloud's device model. Bluetooth reads the 29 models listed in [bluetti-protocol.md](bluetti-protocol.md). Any other name is read through the cloud alone while the cloud is on; otherwise it is reported in `/api/health` `problem` and nothing is polled. |
-| `capacityWh` | int | 2304 | Battery capacity, Wh, for the battery-time formula. `install.ps1 -CapacityWh` writes it into a new config; without it the default stays. |
+| `capacityWh` | int or null | model table | Optional battery capacity, Wh, for the battery-time formula. Omitted or `null`: built-in nominal capacity for known fixed-battery models (for example `2304` for `AC200PL`, `1024` for `EL100V2`), or `null` (unknown) for modular (`AC300`, `AC500`, `EP600`, `EP760`, `EP800`, `EP2000`) and unknown models. Explicit 0 or negative stays unknown (`null`) with a warning at start. Editable on the page (`Settings → More settings`, saved in `capacity.json`, 50–100 000 Wh) without touching `config.json`. `install.ps1 -CapacityWh` writes it into a new config. |
 | `efficiency` | number | 0.85 | Inverter efficiency for the battery-time formula until a learned value exists. |
 
 ### Polling and readings
@@ -254,6 +254,7 @@ Not configuration files; listed so they are not edited by hand by mistake.
 | `modes-journal.jsonl` | the power-modes engine | What each mode wrote and what it must restore. |
 | `reading-source.json` | `PUT /api/reading-sources/{id}`, `POST /api/reading-source` | The page's source switches `{"enabled": ["bluetooth", "cloud"]}` (possibly empty: no station), or the old single choice `{"readingSource": "auto"}`. |
 | `station.json` | `PUT /api/setup/station` | The station picked on the page, `{"address", "model"}`; `address` is `""` for a model picked from the cloud account; wins over `mac` and `type`. Deleting it (`DELETE /api/setup/station`) returns to config.json. |
+| `capacity.json` | `PUT /api/settings/capacity` | Battery capacity override saved on the page, `{"capacityWh": <50..100000>}`; wins over `config.json` and the model table. Deleted when cleared on the page or on a station switch. |
 | `outage-source.json` | `PUT /api/settings/outage-schedule` | The schedule URL saved on the page; wins over `dtekWatcher.datasetUrl` and turns the module on. Deleting it returns to config.json. |
 | `cloud-token.json` | the cloud sign-in | The BLUETTI cloud token (default `cloudTokenPath`). |
 | `no-hibernate` | you | An empty file: no hibernation. `legacy` engine: read on every poll; `v2`: carried into `autoHibernate` false at start and renamed `no-hibernate.migrated`. |

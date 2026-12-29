@@ -7,6 +7,94 @@ namespace BluettiWatcher.Http;
 internal sealed partial class StationApi
 {
     private const string OutageRoute = "/api/settings/outage-schedule";
+    private const string CapacityRoutePath = "/api/settings/capacity";
+
+    /// <summary>
+    /// The page's battery capacity override: GET answers <c>{ capacityWh, effectiveCapacityWh, source, modelCapacityWh }</c>;
+    /// behind <see cref="RequestGuard"/> PUT <c>{ "capacityWh": int | null }</c> saves or clears <c>capacity.json</c>
+    /// (400 / 500 <c>{ code, text }</c>). Null = not this route.
+    /// </summary>
+    private HttpResponse? CapacityRoute(HttpRequest r)
+    {
+        if (!string.Equals(r.Path, CapacityRoutePath, StringComparison.Ordinal)) return null;
+        if (r.Method is not ("GET" or "PUT")) return HttpResponse.MethodNotAllowed("GET or PUT");
+        if (string.Equals(r.Method, "GET", StringComparison.Ordinal)) return HttpResponse.Json(200, CapacityJson());
+        if (RequestGuard.WriteRefusal(r, config.Port) is { } why) return HttpResponse.Forbidden(why);
+        return SaveCapacity(r.Body);
+    }
+
+    private HttpResponse SaveCapacity(byte[] body)
+    {
+        if (!TryParseCapacity(body, out int? value))
+            return CodeError(400, PageCodes.CapacityBody, "body must be JSON { \"capacityWh\": <integer or null> }");
+        if (value is { } v and (< StationCapacities.MinWh or > StationCapacities.MaxWh))
+            return CodeError(400, PageCodes.CapacityRange, $"battery capacity must be between {StationCapacities.MinWh} and {StationCapacities.MaxWh} Wh");
+        int? before = null, after = null;
+        try
+        {
+            config.SaveChoice(
+                () => { if (value is { } wh) CapacityFile.Write(config.DataDir, wh); else CapacityFile.Delete(config.DataDir); },
+                () => { before = config.EffectiveCapacityWh; config.PageCapacityWh = value; after = config.EffectiveCapacityWh; });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return CodeError(500, PageCodes.CapacitySave, $"{CapacityFile.FileName} could not be saved ({e.GetType().Name}); nothing changed");
+        }
+        if (before != after)
+        {
+            ClearRuntimeMeta(store, after);
+            // Bump again after clearing so any /api/now that raced between SaveChoice and ClearRuntimeMeta reloads post-clear DB state.
+            config.BumpChoice();
+        }
+        log?.Invoke(value is { } saved
+            ? $"settings: battery capacity set to {saved} Wh on the page"
+            : $"settings: battery capacity override cleared on the page; effective {(after is { } eff ? $"{eff} Wh" : "unknown")}");
+        return HttpResponse.Json(200, CapacityJson());
+    }
+
+    private static bool TryParseCapacity(byte[] body, out int? value)
+    {
+        value = null;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("capacityWh", out var prop))
+                return false;
+            if (prop.ValueKind == JsonValueKind.Null) return true;
+            if (prop.ValueKind == JsonValueKind.Number && prop.TryGetInt32(out int wh))
+            {
+                value = wh;
+                return true;
+            }
+            return false;
+        }
+        catch (JsonException) { return false; }
+    }
+
+    private static HttpResponse CodeError(int status, string code, string text) => HttpResponse.Json(status, Write(w =>
+    {
+        w.WriteStartObject();
+        w.WriteString("code", code);
+        w.WriteString("text", text);
+        w.WriteEndObject();
+    }));
+
+    private byte[] CapacityJson()
+    {
+        int? page = config.PageCapacityWh;
+        int? model = config.ModelCapacityWh;
+        int? effective = page ?? (config.CapacityWhSet ? (config.CapacityWh is > 0 ? config.CapacityWh : null) : model);
+        string source = page is not null ? "page" : config.CapacityWhSet ? (config.CapacityWh is > 0 ? "config" : "unknown") : model is not null ? "model" : "unknown";
+        return Write(w =>
+        {
+            w.WriteStartObject();
+            if (page is { } p) w.WriteNumber("capacityWh", p); else w.WriteNull("capacityWh");
+            if (effective is { } e) w.WriteNumber("effectiveCapacityWh", e); else w.WriteNull("effectiveCapacityWh");
+            w.WriteString("source", source);
+            if (model is { } m) w.WriteNumber("modelCapacityWh", m); else w.WriteNull("modelCapacityWh");
+            w.WriteEndObject();
+        });
+    }
 
     /// <summary>
     /// The page's schedule source (design.md §11 rules 30, 31): GET answers <c>{ url, effectiveUrl, enabled, triedAt, error }</c>

@@ -38,6 +38,8 @@ if (System.Diagnostics.Process.GetCurrentProcess().SessionId == 0) { Log("DID NO
 // The station picked on the page (station.json) wins over config.json's mac and type (design.md §4 Station identity).
 // Both are read before the lines below name what is missing: a station saved on the page is never logged as missing.
 config.PageStation = StationFile.Read(config.DataDir, Log);
+// The battery capacity saved on the page (capacity.json) wins over config.json and the model table.
+config.PageCapacityWh = CapacityFile.Read(config.DataDir, Log);
 
 // Without a station address (or a station neither Bluetooth nor the cloud reads) nothing is polled; the page and
 // /api/health still answer and name the problem.
@@ -171,6 +173,7 @@ namespace BluettiWatcher
             if (config.ExtraReadersProblem is { } badReaders) log($"CONFIG - {badReaders}");
             if (config.IgnoredKeysNote is { } ignored) log($"CONFIG - {ignored}");
         if (config.IntervalProblem is { } interval) log($"CONFIG - {interval}");
+            if (config.CapacityWhSet && !(config.CapacityWh > 0)) log($"CONFIG - capacityWh ({config.CapacityWh}) must be positive: battery capacity is treated as unknown");
             if (config.PollProblem is { } noPoll) log($"NOT POLLING - {noPoll}");
             else if (config.BluetoothProblem is { } noBluetooth) log($"CLOUD ONLY - {noBluetooth}");
         }

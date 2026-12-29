@@ -35,7 +35,7 @@ public sealed class DischargeModelTests
             {
                 double load = m / 60 % 2 == 0 ? 120 : 380;
                 rows.Add(Row(at, Math.Ceiling(soc - 1e-9), load));
-                soc -= (p0 + (1 + k) * load) / C.CapacityWh * 100 / 60;
+                soc -= (p0 + (1 + k) * load) / C.EffectiveCapacityWh!.Value * 100 / 60;
             }
             for (int m = 0; m < 30; m++, at += 60) rows.Add(Row(at, 100, 200, mains: true));
         }
@@ -100,7 +100,7 @@ public sealed class DischargeModelTests
     public void A_negative_idle_draw_refits_with_none()
     {
         // drop = 1.2/23.04 per Wh minus 0.5 points an hour: the unbounded fit gives Idle < 0
-        double perWh = 1.2 * 100 / C.CapacityWh;
+        double perWh = 1.2 * 100 / C.EffectiveCapacityWh!.Value;
         Stretch S(double h, double w) => new(perWh * w * h - 0.5 * h, h, w * h);
         var fit = DischargeModel.Fit([S(1, 100), S(1, 400), S(2, 250)], C, priorHours: 0);
         Assert.Equal(0, fit.Idle);
@@ -246,7 +246,7 @@ public sealed class DischargeModelTests
             {
                 double load = on && m >= 4 ? 200 : 300;
                 rows.Add(Row(at, Math.Ceiling(soc - 1e-9), load));
-                soc -= (20 + 1.2 * load) / C.CapacityWh * 100 / 60;
+                soc -= (20 + 1.2 * load) / C.EffectiveCapacityWh!.Value * 100 / 60;
             }
             for (int m = 0; m < 30; m++, at += 60) rows.Add(Row(at, 100, 200, mains: true));
         }
@@ -359,4 +359,30 @@ public sealed class DischargeModelTests
         // 30 minutes ahead: only the forecasts made after the rise (21 to 30, or 20 to 30 with no flicker row) are scored
         Assert.Equal(flicker ? 10 : 11, got.Count(r => r.Horizon == 30));
         Assert.All(got, r => Assert.Equal(0, r.Error, 9));
-    }}
+    }
+
+    [Fact]
+    public void Null_capacity_is_never_physical_and_returns_nan_loss_metrics_without_throwing()
+    {
+        var c = new StationConfig { Type = "AC500" };
+        Assert.Null(c.EffectiveCapacityWh);
+
+        var fit = new LossFit(2, 0.05, 10);
+        Assert.True(double.IsNaN(fit.IdleW(c)));
+        Assert.True(double.IsNaN(fit.K(c)));
+        Assert.False(DischargeModel.Physical(fit, c));
+
+        var prior = DischargeModel.Prior(c);
+        Assert.True(double.IsNaN(prior.PerWh));
+        Assert.False(DischargeModel.Physical(prior, c));
+
+        var fitted = DischargeModel.Fit([new Stretch(5, 1, 200)], c);
+        Assert.True(double.IsNaN(fitted.PerWh));
+
+        var learned = DischargeModel.Learn(Station(40, 0.2, cuts: 2, hours: 3), c, Now);
+        Assert.True(double.IsNaN(learned.Fit.PerWh));
+        Assert.Null(learned.ErrLo);
+        Assert.Null(learned.ErrHi);
+        Assert.Null(FittedRuntime.Parse(new FittedRuntime(fit, null, null, Now).Format(), c));
+    }
+}

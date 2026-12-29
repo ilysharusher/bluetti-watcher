@@ -27,6 +27,7 @@ Every visible text comes from the page's `I18N` table (EN and UK); the names bel
 | `Power cuts` table, `Show all` | Card under the chart | `PageCutsAllTests.cs`, `PageNumberCardsTests.cs` | No measured end: `readings stopped`, `at least` |
 | `Settings`: hibernate (the row names its level) | Settings card switch (v2 engine) | `PageHibernateLevelTests.cs`, `PageModesPanelTests.cs` (`The_hibernate_toggle_puts_the_setting_and_a_refused_change_springs_back`) | Refused change springs back |
 | `Settings`: `Notifications`, `Set up`, `Test notification` | Settings card | `PageModesPanelTests.cs` (`The_notifications_switch_turns_all_off_with_one_put_and_the_groups_show_only_when_on_and_opened`), `TrayNotificationTests.cs` | No tray icon: `Not sent: ...` |
+| `Settings`: `Battery capacity` | Settings card, `More settings` | `CapacityTests.cs`, `CapacityApiTests.cs`, `PageCapacitySettingsTests.cs` | Empty clears `capacity.json` and falls back to `config.json` or the station model; unknown hides Wh and cycles |
 | `Settings`: `Outage schedule address` | Settings card, `More settings` | `PageOutageSettingsTests.cs`, `OutageScheduleApiTests.cs` | Shown with the module off; empty returns to `config.json` |
 | `Reading source`: one switch per source, `Change station`, `Back to the default source` | Reading source card | `PageSourceSwitchTests.cs`, `SourceSwitchApiTests.cs`, `PageNoStationTests.cs` | Each row says what keeps it from reading |
 | `Sign in to BLUETTI cloud` / `Sign out` | Reading source card buttons | `ReadingSourceTests.cs`, `CloudLoginTests.cs`, `PageSignOutTests.cs` | No token text ever shown |
@@ -50,6 +51,7 @@ Every visible text comes from the page's `I18N` table (EN and UK); the names bel
 | `GET /api/cloud`, `POST /api/reading-source`, `/api/cloud/sign-in`, `/api/cloud/sign-out` | Page card or REST | `ReadingSourceTests.cs` | 503 while a cloud read holds the reader |
 | `GET /api/reading-sources`, `PUT .../{id}` | Page card or REST | `SourceSwitchApiTests.cs`, `SourceModulesTests.cs`, `SetupApiGuardTests.cs` | Every source off is saved too |
 | `/api/setup/models`, `scan`, `cloud-devices`, `station` | Setup card or REST | `SetupScanTests.cs`, `SetupCloudDevicesTests.cs`, `SetupStationTests.cs`, `SetupCloudStationTests.cs` | Only a station of the last scan or list is saved |
+| `GET`, `PUT /api/settings/capacity` | Settings card or REST | `CapacityApiTests.cs`, `CapacityTests.cs` | Refusals carry a code; `null` clears `capacity.json` |
 | `GET`, `PUT /api/settings/outage-schedule`, `POST .../refresh` | Settings card or REST | `OutageScheduleApiTests.cs`, `DtekWatcher/DtekWatcherSourceOverrideTests.cs` | Refusals carry a code |
 | `GET`, `PUT /api/settings/notifications`, `POST .../test` | Settings card or REST | `TrayNotificationTests.cs` (api read, switch, test route, bad bodies) | 503 on test without a tray icon |
 | `/api/modes` CRUD, `/rules`, `/select`, `/catalogue`, `/journal`, `PUT /api/settings/hibernate` | Power modes panel or REST | `Modes/ModesApiTests.cs`, `Modes/ModesTransitionTests.cs` (202 on a long transition) | Every route 409 under `legacy` |
@@ -59,7 +61,7 @@ Every visible text comes from the page's `I18N` table (EN and UK); the names bel
 | Feature | How a user reaches it | What proves it works | Notes |
 |---|---|---|---|
 | Dry run | `pwsh -NoProfile -File install.ps1` | `tools/test-install.ps1` (nothing written, blocked lines, exit 1) | Exit 0 nothing in the way, 1 blocked, 2 could not run (no pwsh 7) |
-| First config, with or without `-Mac` and `-CapacityWh` | `-Apply` with no `config.json` | `tools/test-install.ps1` (`fresh, no -Mac, no -CapacityWh`) | An existing config is never changed; a `MAC` key in the wrong case is named |
+| First config, with or without `-Mac` and `-CapacityWh` | `-Apply` with no `config.json` | `tools/test-install.ps1` (`fresh, no -Mac, no -CapacityWh`) | An existing config is never changed; without `-CapacityWh`, known models use their built-in capacity; a `MAC` key in the wrong case is named |
 | Install or upgrade (stage, shortcuts, swap, logon task, health wait) | `install.ps1 -Apply` | `tools/test-install.ps1`, `tools/test-swap.ps1`, `InstanceLockTests.cs` (task and swap names) | Failed health check puts `bin.old` back, exit 1 |
 | Shortcuts with the app id (toasts) | Step 3 of `-Apply` | `tools/test-install.ps1` (shortcut checks), `NoticeSenderTests.cs` | No shortcut: tray balloons instead of toasts |
 | Wake task | Step 7 of `-Apply`; remove with `-RemoveWake -Apply` | `tools/test-install.ps1` (wake name checks), `tools/test-wake-sddl.ps1` | Registered disabled |

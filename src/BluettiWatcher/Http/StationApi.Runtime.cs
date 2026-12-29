@@ -15,8 +15,13 @@ internal sealed partial class StationApi
 
     /// <summary>The meta key of the learned efficiency, "value;unix seconds of the last update" (design.md §7 Battery time).</summary>
     internal const string LearnedKey = "runtimeEfficiency";
+    /// <summary>The meta key of the battery capacity (Wh, empty when unknown) the cached runtime data belongs to.</summary>
+    internal const string RuntimeCapacityKey = "runtimeCapacityWh";
     /// <summary>The weight a new clean window gets against the learned value; at most one update per rate window.</summary>
     internal const double LearnWeight = 0.25;
+    private readonly Lock _capSyncGate = new();
+    private bool _capSyncDone;
+    private long _capSyncGeneration;
     private readonly Lock _learnGate = new();
     private double? _learned;
     private long _learnedAt;
@@ -24,6 +29,79 @@ internal sealed partial class StationApi
     /// <summary>The choice generation the learned value was read under: a station change (which clears it) reads it again.</summary>
     private long _learnedGeneration;
     private readonly HashSet<string> _logged = new(StringComparer.Ordinal);
+
+    internal static string FormatCapacity(int? wh) => wh is { } v ? v.ToString(CultureInfo.InvariantCulture) : "";
+
+    /// <summary>Clears cached learned efficiency and fitted model, and stamps <see cref="RuntimeCapacityKey"/>.</summary>
+    internal static void ClearRuntimeMeta(StationStore? store, int? effectiveCapacityWh)
+    {
+        if (store is null) return;
+        store.SetMeta(LearnedKey, "");
+        store.SetMeta(ModelKey, "");
+        store.SetMeta(RuntimeCapacityKey, FormatCapacity(effectiveCapacityWh));
+    }
+
+    /// <summary>
+    /// Ensures cached runtime meta matches <see cref="StationConfig.EffectiveCapacityWh"/> across restarts, v2.0.9 upgrades
+    /// (treating prior cached data without a capacity stamp as 2304 Wh), and station/capacity changes.
+    /// </summary>
+    private bool SyncRuntimeCapacity()
+    {
+        lock (_capSyncGate)
+        {
+            long generation = config.ChoiceGeneration;
+            if (_capSyncDone && _capSyncGeneration == generation) return true;
+            try
+            {
+                string? stored = store.GetMeta(RuntimeCapacityKey);
+                int? effective = config.EffectiveCapacityWh;
+                string current = FormatCapacity(effective);
+                if (stored is null)
+                {
+                    bool hasCached = !string.IsNullOrEmpty(store.GetMeta(LearnedKey)) || !string.IsNullOrEmpty(store.GetMeta(ModelKey));
+                    if (hasCached && !string.Equals(current, "2304", StringComparison.Ordinal))
+                    {
+                        ClearRuntimeMeta(store, effective);
+                        ResetRuntimeCaches();
+                    }
+                    else
+                    {
+                        store.SetMeta(RuntimeCapacityKey, hasCached ? "2304" : current);
+                    }
+                }
+                else if (!string.Equals(stored, current, StringComparison.Ordinal))
+                {
+                    ClearRuntimeMeta(store, effective);
+                    ResetRuntimeCaches();
+                }
+                _capSyncGeneration = generation;
+                _capSyncDone = true;
+                return true;
+            }
+            catch (Exception e) when (e is System.Data.Common.DbException or InvalidOperationException)
+            {
+                Once("capacity sync", e);
+                _capSyncDone = false;
+                return false;
+            }
+        }
+    }
+
+    private void ResetRuntimeCaches()
+    {
+        lock (_learnGate)
+        {
+            _learned = null;
+            _learnedAt = 0;
+            _learnedRead = false;
+        }
+        lock (_modelGate)
+        {
+            _model = null;
+            _modelRead = false;
+            _modelTriedAt = long.MinValue;
+        }
+    }
 
     /// <summary>A failure on the store while answering a GET: logged once per kind, the answer goes on without it.</summary>
     private void Once(string kind, Exception e)
@@ -35,6 +113,8 @@ internal sealed partial class StationApi
     /// <summary>The learned efficiency as stored; a missing, unreadable or out-of-bounds value is none. A failed read is tried again next time.</summary>
     private double? Learned()
     {
+        if (!SyncRuntimeCapacity()) return null;
+        if (config.EffectiveCapacityWh is null) return null;
         lock (_learnGate)
         {
             long generation = config.ChoiceGeneration;
@@ -64,6 +144,7 @@ internal sealed partial class StationApi
     private FittedRuntime? _model;
     private bool _modelRead;
     private long _modelTriedAt = long.MinValue;
+    private long _modelGeneration;
 
     /// <summary>
     /// The fitted model: read from meta once, refitted from the stored history when it is missing or older than
@@ -72,9 +153,17 @@ internal sealed partial class StationApi
     /// </summary>
     private FittedRuntime? Model(long nowSec)
     {
-        if (!config.FittedRuntime) return null;
+        if (!SyncRuntimeCapacity()) return null;
+        if (!config.FittedRuntime || config.EffectiveCapacityWh is null) return null;
         lock (_modelGate)
         {
+            long generation = config.ChoiceGeneration;
+            if (_modelGeneration != generation)
+            {
+                _modelRead = false;
+                _modelTriedAt = long.MinValue;
+                _modelGeneration = generation;
+            }
             if (!_modelRead)
             {
                 try { _model = FittedRuntime.Parse(store.GetMeta(ModelKey), config); }
@@ -87,9 +176,13 @@ internal sealed partial class StationApi
                 _modelTriedAt = nowSec;
                 try
                 {
-                    long from = nowSec - config.RawRetentionDays * 86400L;
+                    long from = service.ModelFrom(nowSec);
                     var rows = store.Readings(from, nowSec + 1, RefitRows);
                     var next = DischargeModel.Learn(rows, config, nowSec, store.EventTimes("eco-on", from, nowSec + 1));
+                    if (generation != config.ChoiceGeneration || config.EffectiveCapacityWh is null)
+                    {
+                        return null;
+                    }
                     store.SetMeta(ModelKey, next.Format());
                     _model = next;
                 }
@@ -99,6 +192,11 @@ internal sealed partial class StationApi
         }
     }
 
+    /// <summary>True when an in-flight <see cref="Runtime"/> measurement may write <see cref="LearnedKey"/> (caller holds <c>_learnGate</c>).</summary>
+    internal bool CanWriteLearned(long generation, long nowSec) =>
+        generation == config.ChoiceGeneration && _learnedRead && _learnedGeneration == generation && config.EffectiveCapacityWh is not null
+        && (_learned is null || nowSec - _learnedAt >= config.RateWindowMin * 60L || nowSec < _learnedAt);
+
     /// <summary>
     /// The battery time for the current reading: the fitted model when it rests on clean data, else the measured rate over
     /// the stored readings, else the formula. A clean window moves the learned efficiency by <see cref="LearnWeight"/>, at
@@ -107,6 +205,7 @@ internal sealed partial class StationApi
     internal RuntimeEstimate Runtime(Reading? current, DateTimeOffset now)
     {
         long nowSec = now.ToUnixTimeSeconds();
+        long generation = config.ChoiceGeneration;
         var model = Model(nowSec);   // refits on mains too, so a cut that just ended is learned before the next one
         if (current is null || current.InAc > 0) return RuntimeEstimate.None;
         IReadOnlyList<HistoryRow> rows = [];
@@ -119,7 +218,7 @@ internal sealed partial class StationApi
         {
             lock (_learnGate)
             {
-                if (_learned is null || nowSec - _learnedAt >= config.RateWindowMin * 60L || nowSec < _learnedAt)
+                if (CanWriteLearned(generation, nowSec))
                 {
                     double next = Math.Round(RuntimeEstimator.Bound(RuntimeEstimator.Smooth(_learned, m, LearnWeight), config), 3);
                     try

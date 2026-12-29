@@ -158,9 +158,11 @@ or Auto-rule step runs (all of them follow a poll); manual modes, the outage sch
 The station = (address, model): `station.json` in the data directory (`{"address", "model"}`, saved by the page) when
 present, else config.json's `mac` and `type`. Bluetooth, the cloud's device match, the saved cloud serial key, `/api/now`
 `type` and health read it from one place (`StationConfig.Station`), at every poll. A station change resets what belonged
-to the old one: the cloud serial (in memory and saved), the encrypted flag, the block lists, the learned efficiency.
-The change's instant is kept in `station.db` (meta `stationChangedAt`, Unix seconds): the measured drain's window and the
-page's battery-time estimate start no earlier than it, after a restart too (`StationService.DrainFrom`).
+to the old one: the cloud serial (in memory and saved), the encrypted flag, the block lists, the page capacity override
+(`capacity.json`, deleted), the learned efficiency and the fitted model (`runtimeEfficiency`, `runtimeModel`, with
+`runtimeCapacityWh` stamped to the new station's capacity). The change's instant is kept in `station.db` (meta
+`stationChangedAt`, Unix seconds): the measured drain's window (`StationService.DrainFrom`), the fitted model's history
+window (`StationService.ModelFrom`) and the page's battery-time estimate start no earlier than it, after a restart too.
 
 A station picked from the cloud account has an empty address: `station.json` holds `{"address": "", "model"}` (a file
 with no `model` or no `address` key is absent), the cloud reads it and Bluetooth has the `no-address` problem. A later
@@ -308,23 +310,33 @@ Levels apply always, manual Max included.
   `modes.json` and `modes-journal.jsonl` and writes neither (section 12, 6 and 7): its mode, rules and records end with it.
   In `station.db` it writes what it observed (readings, cloud history, what is learned of them, the outage schedule,
   the station's alarms and grid alerts); its decision state, wake and other events stay in memory and end with it. What
-  a person saves on the page elsewhere (station, sources, notifications, schedule address, cloud sign-in) is written.
+  a person saves on the page elsewhere (station, sources, battery capacity, notifications, schedule address, cloud sign-in) is written.
 
 ## 7. Battery time
 
 The hours shown inform only; levels read only the measured rate, and only to rise.
 
+- **Capacity:** resolved in order: the page override (`capacity.json`, 50–100 000 Wh), an explicit `config.json`
+  `capacityWh` (0 or negative stays `null` and logs a warning at start, blocking model fallback), the built-in model
+  table (`StationCapacities`, 23 fixed-battery models), else `null` (modular head units `AC300`, `AC500`, `EP600`,
+  `EP760`, `EP800`, `EP2000` and unknown models). When capacity is `null`, the measured rate and the raised safety
+  levels (`drainPerHour`) still run, while the efficiency formula, `DischargeModel` and `learnedEfficiency` stand
+  aside (and the page omits Wh and cycle counts).
+- **Capacity stamp:** `station.db` meta `runtimeCapacityWh` holds the capacity (empty when unknown) that
+  `runtimeEfficiency` and `runtimeModel` belong to. When it differs at start or after a capacity or station edit, both
+  cached entries are cleared and the new value is stamped. Upgrading from a version without `runtimeCapacityWh` treats
+  existing cached data as `2304` Wh (so `AC200PL` keeps it and other models refit).
 - **Measured rate:** the SOC drop over the trailing run of accepted readings off mains within `rateWindowMin` (the run
   ends at mains, a missing SOC or a gap), from its first SOC step to its last; needs `rateMinDrop` points over
   `rateMinSpanMin`. Hours = (SOC - target) / rate x mean output / current output, at most 30 days.
-- **Fallback:** capacity x SOC x efficiency / load. The efficiency is learned from clean windows (no DC input, no SOC
-  step over `socJumpFloor`): first taken whole, then a quarter of the way, bounded 0.4-0.95 and at most `efficiency`
-  + 0.05 (meta `runtimeEfficiency`).
+- **Fallback:** capacity x SOC x efficiency / load (skipped when capacity is `null`). The efficiency is learned from
+  clean windows (no DC input, no SOC step over `socJumpFloor`): first taken whole, then a quarter of the way, bounded
+  0.4-0.95 and at most `efficiency` + 0.05 (meta `runtimeEfficiency`).
 - **Fitted model** (`fittedRuntime`): drain = P0 + (1 + k) x output, least squares over clean stretches of every
-  stored cut, with a prior worth two hours of discharge at `efficiency`; used first once it rests on 2 hours of clean
-  data and while there is no DC input. Range P10-P90 from leave-one-cut-out forecasts, published from 30 forecasts
-  over 5 cuts. Refitted from the newest 20 000 rows at most every 15 minutes while `/api/now` is asked, never on the
-  poll (meta `runtimeModel`).
+  stored cut (never earlier than `stationChangedAt`), with a prior worth two hours of discharge at `efficiency`; used
+  first once it rests on 2 hours of clean data and while there is no DC input (skipped when capacity is `null`). Range
+  P10-P90 from leave-one-cut-out forecasts, published from 30 forecasts over 5 cuts. Refitted from the newest 20 000
+  rows at most every 15 minutes while `/api/now` is asked, never on the poll (meta `runtimeModel`).
 - **Eco profile:** from cuts with an `eco-on` event the model learns the delay to eco and the load ratio after it,
   and counts the coming saving until this cut's `eco-on`.
 - `/api/now` `runtimeSource` = `model`, `rate`, `learned` or `config`. The method was chosen by a backtest
