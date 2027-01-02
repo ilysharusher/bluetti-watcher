@@ -30,6 +30,10 @@ public sealed class UpdateInstallerTests
             ($"D:P(D;;SD;;;{UserSid})(A;;FA;;;{UserSid})", "rights no"),
             ($"D:P(D;;GA;;;{GroupSid})(A;;FA;;;{UserSid})", "rights no"),
             ($"D:P(D;;GW;;;{UserSid})(A;;FA;;;{UserSid})", "rights no"),
+            ($"D:P(D;;GR;;;{UserSid})(A;;FA;;;{UserSid})", "rights no"),
+            ($"D:P(D;;GX;;;{UserSid})(A;;FA;;;{UserSid})", "rights no"),
+            ($"D:P(D;IO;GA;;;{UserSid})(A;;FA;;;{UserSid})", "rights full"),
+            ("D:", "rights no"),
             ($"D:P(A;;0x1f019f;;;{UserSid})(D;;SD;;;{GroupSid})", "rights full"),
             ($"D:P(A;;0x120089;;;{UserSid})(A;;0x0D0116;;;{GroupSid})", "rights full"),
         ];
