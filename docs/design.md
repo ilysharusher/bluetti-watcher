@@ -391,14 +391,16 @@ alerts below.
 - One HTML file embedded in the exe, no external libraries; charts from 1 hour to 30 days; fits a phone, Full HD and
   2K.
 - The outage schedule's banner checks the plan against the last reading (at most 10 minutes old): back before the
-  planned end = green, an unplanned outage = amber. Past hours show what happened, hatched over the plan. The battery
-  chart draws `planned` (section 11, rule 12) as striped bands.
-- The outage card says each thing once: `Details` repeats neither the queue, the outage nor the days shown above it. It
-  keeps what they leave out: possible and unknown hours, the queue behind each interval of a set, the next planned
-  outage while the banner speaks of another cut.
+  planned end = green, an unplanned outage = amber. The battery chart draws `planned` (section 11, rule 12) as
+  striped bands.
+- The outage card always shows the day as 24 hour cells, with a plan not in force or no plan at all too: the fill is
+  the plan, the stripes over an hour already begun are what the station saw. The banner holds the state and, at its right end, how long the battery lasts.
+- The card keeps text down: `Details` holds the outage times, when the schedule was checked, how past cuts ended, the queue
+  behind each interval of a set and the next planned outage while the banner speaks of another cut. Where the queue came
+  from and the sources appear only when the program chose the queue itself or a source fails.
 - On mains the page says "charging" only while the input is more than 10 W above the load; else the battery is full or
   held and the input passes through ("Grid on", "on mains").
-- English and Ukrainian (the browser's language, `uk*` = Ukrainian; the header switch is remembered). Prose comes with
+- English, or Ukrainian picked in the Settings card's list; the browser keeps the choice. Prose comes with
   a stable code the page translates by (`{code, text, args}`); an unknown code is named as one the page
   does not know; the English text is behind a copy icon, never on the page. A refused write likewise: the 400 text only
   names the field, what the field takes comes from the action's schema (`mpTakes`) or the page's own limits.
@@ -504,6 +506,17 @@ shows the next outage, the expected return and whether the battery lasts. The ho
     lasts, 0 when it does not, null when an input is unknown.
 33. **One queue:** with no configured queues and no site answer, a schedule in use holding exactly one queue names the
     house's queue (`queuesSource` `schedule`); with several none is inferred.
+34. **Not in force:** the dataset's `meta.emergency` sets `emergency` where it is `true`, `false` or `null` (its collector
+    cannot tell: a part of the region, an accident, notices that contradict); without it, the site's announcement
+    (`attention.text`) does when it names emergency outages (`екстрені відключення`), says the schedules are not in force
+    (`не діють`, `не діє`) and not that the outages are over (`відключення скасован…`). It is taken from the newest answer
+    by collection time, one with no schedule too, kept in the state and claimed for at most 24 hours after its last
+    confirmation (its collection or `checkedAt`). While `emergency` is `true` or `null`, or the schedule is stale, the plan
+    gives no `return`, so rules 11 and 32 answer unknown and null; an emergency is never `overdue`.
+    The plan itself (`windows`, `nextStart`, `plannedReturn`) is still
+    told, and the page keeps it in the grid under a chip that it is not in force, with a link to the distributor's page (`siteUrl`). The
+    collector cannot read that page while it shows no schedule, so an emergency may reach the dataset late or not at all:
+    the schedule is then stale. The `cutWithin` rule (§12) goes on reading the plan.
 
 ## 12. Power modes (`modes.engine` = `v2`)
 
@@ -634,7 +647,8 @@ started on demand (`schtasks /run`), and wait up to 10 s for the answer.
   listed or exported files; Profile Inspector only under Program Files or the broker folder. Nothing from a request
   reaches a shell. `BluettiWatcher.exe --broker-allow service|task|profile|inspector <name>` (elevated) edits the
   policy.
-- **Version:** after an upgrade the broker's exe copy is stale until the elevated step runs again. `/api/health`
+- **Version:** after an upgrade the broker's exe copy is stale until an elevated step refreshes it: `-Broker -Apply`, or
+  from 2.2.0 on the page's button (section 18). `/api/health`
   `broker` says `missing`, `stale` or `current`. A stale broker at start is re-checked 10 minutes later and only then
   told (event `broker-stale`, a tray notice), once per service version (marker `broker-stale-noticed`; a dry run
   writes none, so the next real run tells it).
@@ -662,6 +676,7 @@ started on demand (`schtasks /run`), and wait up to 10 s for the answer.
    | `failures` | `action-failed`, `mode-refused`, `broker-stale` |
    | `faults` | `grid-voltage-high`, station faults and warnings |
    | `overTemperature` | station temperature over `stationTempHighC` |
+   | `updates` | `update-available`, `updated`, `update-failed` |
 
    `enabled` false silences every group and keeps each group's value. Events come through a hook on the store, so
    every writer counts. Station alarms notify when they appear.
@@ -678,8 +693,9 @@ started on demand (`schtasks /run`), and wait up to 10 s for the answer.
   <line>`, written before the next different line, at most 15 minutes late, and at a clean stop.
 - Data directory (default `%LOCALAPPDATA%\bluetti-watcher`): `config.json` (the user's), `station.db`, `service.log`,
   `cloud-token.json`, `reading-source.json`, `station.json`, `outage-source.json`, `modes.json`, `modes-journal.jsonl`,
-  `notifications.json`, `no-hibernate`, `broker-stale-noticed`, `power-mode\` (switch scripts), `bin\` (section 17). The
-  flag defaults to `%ProgramData%\BluettiWatcher\power-mode.json`.
+  `notifications.json`, `no-hibernate`, `broker-stale-noticed`, `power-mode\` (switch scripts), `bin\` and `install.lock`
+  (section 17), `update-state.json`, `update\` and `update.log` (section 18). The flag
+  defaults to `%ProgramData%\BluettiWatcher\power-mode.json`.
 - Every JSON file the service writes goes to a temp file that is moved over the old one.
 
 ## 16. HTTP and its security model
@@ -710,6 +726,98 @@ started on demand (`schtasks /run`), and wait up to 10 s for the answer.
   the installer disabled carries the marker `installer-disabled-task`, so a run after a power loss enables it first.
 - Only after the new exe answered are the `power-mode\*.ps1` scripts copied. Then the wake task and, elevated, the
   broker; not elevated, the broker step is named.
+- Once past its checks, every run, a failed one included, gives the user full control of the logon task (the wake task's
+  access list). A task registered from an elevated shell lets the user only read and start it, and the service could not disable
+  or register it for its own update. The task runs with the user's own rights, so the user gains nothing by it.
+- One run at a time: `-Apply` holds `install.lock` open and unshared from before the repair to its end. The handle goes
+  with the process, so a power loss leaves no lock. A second run says so and exits 2.
+- The staged files are flushed to disk before the first rename, the marker before the task is disabled.
 - `config.json` is written only when there is none (`-Mac` and `-CapacityWh` optional).
 
-Installer exit codes: 0 done; 1 a step failed or the dry run found a blocker; 2 could not run.
+Installer exit codes: 0 done; 1 a step failed or the dry run found a blocker; 2 could not run. With `-Unattended`
+(section 18) also 3 the new version did not answer the health check, 4 another step failed after the swap.
+
+## 18. Self-update
+
+The service offers a newer release of this repository, and installs it by a press on the page or, with the automatic
+switch on, by itself. The rules are in `Update/`; the installer's side is `tools/update-run.ps1` (tested by
+`tools/test-update-run.ps1`), the signing side `tools/update-sign.ps1` ([CONTRIBUTING.md](../CONTRIBUTING.md#releasing)).
+
+**The signed file.** A release carries `update.json`: `{ "signed", "signature" }`, both base64. `signed` is the JSON
+`{ "version", "file", "size", "sha256", "signedAt" }`, `signature` is ECDSA P-256 with SHA-256 over its bytes (IEEE
+P1363). The exe holds two public keys, the current one and a spare, and trusts either (`Update/UpdateKeys.cs`). A hash
+file beside the zip proves nothing once the GitHub account is taken, and a signed zip alone could be offered under a
+newer number: so the signature covers the version, the hash and the date together. It is one file, so its two halves
+never come from two releases.
+
+**What is asked.** `releases/latest/download/update.json`, anonymously, once in 24 hours and not in the first 5 minutes
+after a start; the time is saved before the request, and without that save nothing is sent. Requests go to `github.com`
+and `*.githubusercontent.com` over https only, each redirect checked before it is followed. The addresses of the zip and
+the notes are built from the fixed repository and the signed version, never taken from an answer. No answer keeps the
+last known state; a release with no `update.json` is no offer and no error.
+
+**What is checked, in this order.** Nothing of a download is run or unpacked before steps 1 to 5 passed.
+
+1. The signature, before any field of `signed` is read.
+2. The fields: a version `X.Y.Z`, a plain zip name, a size up to 64 MB, a hash, a date.
+3. The version is higher than the running one and not lower than the highest ever verified here.
+4. Right before an installation `update.json` is asked for again. The same version goes on, and so does a higher one that
+   came out since; a lower one or none means that the offered release was withdrawn, and nothing is installed.
+5. The zip is written no further than its signed size; then its size and its SHA-256.
+6. Before it is unpacked, the size and the hash again, over the one handle it is then unpacked from, and every entry's
+   name before the first is written: no `..`, root, drive, stream or device name, up to 1000 entries and 256 MB.
+7. The mains (and for the automatic installation its other conditions) once more, as the download took its time.
+
+**When it installs.** By a press: with the mains on or unknown; with the mains off the press is refused and not remembered.
+By itself, judged after every reading from the saved times: the switch on, the release signed 24 hours to 90 days ago,
+the mains confirmed by a reading younger than `maxGapSec` (not asked for with every source off), no planned outage on or
+within 30 minutes, and a version that has not failed and was never started by itself before: one cut before its installer
+began is offered again and waits for a press. The 24 hours leave time to
+withdraw a bad release; after 90 days an old one offered again does not install itself. A press has neither limit.
+
+**The temporary task.** `install.ps1` stops the service, so it cannot be the service's child. The service writes
+`update\request.json` and runs the unpacked release's `tools\update-run.ps1 -Register`. That flushes the release to disk
+and registers the task `BluettiWatcherUpdate`: the user, Limited, no window, at logon and every 5 minutes, on battery too.
+Each run of the task is a supervisor:
+
+- It renames a request to `running.json`, so it is used once, and starts `install.ps1 -Unattended -Apply` as a child: no
+  broker, no shortcut that was deleted, no need for a browser. A request older than 10 minutes, or than the start of
+  Windows, installs nothing: an update needs the mains, and the script cannot ask the station for it.
+- Any other run starts `install.ps1 -Repair -Apply`, which swaps nothing in: the last version that passed is put back and
+  runs, or, when the new one is in and passed, the steps after the health check are done again.
+- The child is ended with its process tree after 4 minutes, and the next run repairs. The task's own time limit would end
+  only the window host.
+- What lies on the disk decides the outcome: `updated` (with a warning when a step after the health check failed),
+  `rolled-back`, `unchanged` or `repaired`. `update\result.json` is written last. The task removes itself once the logon
+  task is enabled and `bin` holds an exe that passed the health check; until then it runs again.
+
+The service that runs afterwards reads the result, writes the event `updated` or `update-failed` and removes the file. A
+run that left no result for 15 minutes and has no task any more counts as interrupted, and so does one whose task is still
+there after an hour: it cannot run, and the next press replaces it. For the same reason the task starts the Store's
+PowerShell through its alias, never from the folder of its version. The unpacked release goes after the update; the zip
+stays until the broker's copy is current or missing. After an install by hand there is no zip, and one that the broker
+refused is removed: the broker's button downloads it first, which works only while the running version is the latest
+release. A version that was installed once never installs itself again, so a way back by hand lasts.
+
+**The admin broker's copy** (section 13) is refreshed by its own exe in Program Files, started with `--broker-update`
+behind the Windows elevation prompt. The command takes no argument; the broker's folder comes from the exe's own location,
+the user's folder from the policy's user and the machine's profile list. It copies `update.json` and the zip into a folder
+only administrators open, reads only those copies and checks them as above. A version lower than its own is refused, the
+same one is left as it is. Windows does not replace the only name of a running exe: the old one first gets a second name,
+`.old`, then the new one takes the exe's name in one step, so a power loss leaves the one or the other there, never none.
+The next broker run deletes `.old`. The broker's task, policy and folder rights are never changed this way. A release that
+changes them says so in its notes and needs the installer.
+
+**Invariants.**
+
+- At most 2 requests for `update.json` in any 24 hours without a press, restarts and failures included.
+- At most one installation of a version without a press. A repair is not one.
+- The logon task is not left disabled for more than 10 minutes while the user is signed in, after any number of power
+  losses.
+- One installer at a time (`install.lock`).
+- The elevated step uses only bytes it read from its own admin-only copy.
+- `update-state.json` that cannot be written: nothing is asked or installed. One that does not parse: the switch is off.
+
+**No Authenticode.** It needs a paid code-signing certificate, which this project has not got. The service's own
+signature costs nothing and says more here: which version, which zip, when. Windows does not know it, so a download by
+hand still gets its warning. What the signature does not prove is in [SECURITY.md](../SECURITY.md#updates).

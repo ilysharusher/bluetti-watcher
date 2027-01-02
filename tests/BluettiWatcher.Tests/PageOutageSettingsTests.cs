@@ -26,13 +26,13 @@ public sealed class PageOutageSettingsTests
         string page = PageI18nTests.Page().Replace("\r\n", "\n", StringComparison.Ordinal);
         string script = $$"""
             const els = {};
-            const $ = (id) => els[id] || (els[id] = { id, hidden: id === 'setCard' || id === 'outageForm', innerHTML: '', textContent: '', className: '', value: '', placeholder: '', disabled: false, readOnly: false, attrs: {},
+            const $ = (id) => els[id] || (els[id] = { id, hidden: id === 'outageForm', innerHTML: '', textContent: '', className: '', value: '', placeholder: '', disabled: false, readOnly: false, attrs: {},
               setAttribute(k, v) { this.attrs[k] = String(v); }, removeAttribute(k) { delete this.attrs[k]; }, getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; } });
             var document = { hidden: false, activeElement: null, querySelectorAll: () => [], addEventListener() {} };
             const t = (k, p) => (p ? k + JSON.stringify(p) : k);
             const KEYS = ['err_outage_url_https', 'err_outage_url_host', 'err_outage_url_long', 'err_outage_url_save'];
             const has = (k) => KEYS.includes(k), val = (c) => String(c ?? '');
-            var mpMsg = null, lang = 'en';
+            var mpMsg = null, lang = 'en', lastNow = null;
             let loads = 0; function load() { loads++; return Promise.resolve(); }
             function setTimeout(f) { Promise.resolve().then(f); return 0; }
             function clearTimeout() {}
@@ -66,7 +66,7 @@ public sealed class PageOutageSettingsTests
         var r = Run("""
             (async () => {
               await osReady;
-              const out = { loaded: { card: !$('setCard').hidden, form: !$('outageForm').hidden, value: $('outageUrl').value, placeholder: $('outageUrl').placeholder } };
+              const out = { loaded: { form: !$('outageForm').hidden, value: $('outageUrl').value, placeholder: $('outageUrl').placeholder } };
               const save = async (value, answer, ...reads) => {
                 $('outageUrl').value = value; answers.push(answer, ...reads);
                 const p = osSave(); const during = { ...msg(), disabled: $('outageSave').disabled };
@@ -90,7 +90,6 @@ public sealed class PageOutageSettingsTests
             })();
             """);
         var loaded = r.GetProperty("loaded");
-        Assert.True(loaded.GetProperty("card").GetBoolean());   // shown with the module off
         Assert.True(loaded.GetProperty("form").GetBoolean());
         Assert.Equal("", loaded.GetProperty("value").GetString());
         Assert.Equal("https://config.example/schedule.json", loaded.GetProperty("placeholder").GetString());
@@ -142,6 +141,15 @@ public sealed class PageOutageSettingsTests
                 { status: 200, body: view({ triedAt: T1, enabled: true }) }, { status: 200, body: view({ triedAt: T1, enabled: true }) }, { status: 200, body: view({ triedAt: T2, enabled: true }) });
               let p = osRefreshNow(); out.working = state(); const second = osRefreshNow(); await p; await second;
               out.done = state(); out.posts = calls.filter((c) => c.method === 'POST').map((c) => [c.url, c.station]); out.loads = loads;
+              // the address answered, the schedule is still the stale one: no green "checked"
+              answers.push({ status: 200, body: view({ triedAt: T1, enabled: true }) }, { status: 202, body: { accepted: true } }, { status: 200, body: view({ triedAt: T2, enabled: true }) });
+              const realLoad = load, stale = (at) => ({ dtekWatcher: { state: 'stale', collectedAt: at, update: '' } });
+              lastNow = stale(T1); load = () => { lastNow = stale(T1); return Promise.resolve(); };
+              await osRefreshNow(); out.old = state();
+              // a newer schedule came, old too: never "no newer one"
+              answers.push({ status: 200, body: view({ triedAt: T1, enabled: true }) }, { status: 202, body: { accepted: true } }, { status: 200, body: view({ triedAt: T2, enabled: true }) });
+              load = () => { lastNow = stale(T2); return Promise.resolve(); };
+              await osRefreshNow(); out.newer = state(); load = realLoad; lastNow = null;
               // failed: triedAt moved with an error
               answers.push({ status: 200, body: view({ triedAt: T2, enabled: true }) }, { status: 202, body: { accepted: true } }, { status: 200, body: view({ triedAt: T3, enabled: true, error: 'network' }) });
               await osRefreshNow(); out.failed = state();
@@ -161,6 +169,8 @@ public sealed class PageOutageSettingsTests
         Assert.Equal("true", working.GetProperty("busy").GetString());
         var done = r.GetProperty("done");
         Assert.Equal(("outageRefreshed", "rfm ok", false, "false"), (done.GetProperty("text").GetString(), done.GetProperty("kind").GetString(), done.GetProperty("disabled").GetBoolean(), done.GetProperty("busy").GetString()));
+        Assert.Equal(("outageRefreshedOld", "rfm"), (r.GetProperty("old").GetProperty("text").GetString(), r.GetProperty("old").GetProperty("kind").GetString()));
+        Assert.Equal(("outageRefreshedStale", "rfm"), (r.GetProperty("newer").GetProperty("text").GetString(), r.GetProperty("newer").GetProperty("kind").GetString()));
         var posts = r.GetProperty("posts").EnumerateArray().ToList();
         Assert.Single(posts);   // the click while working sent nothing
         Assert.Equal("/api/settings/outage-schedule/refresh", posts[0][0].GetString());
@@ -172,7 +182,7 @@ public sealed class PageOutageSettingsTests
         Assert.Equal(90, r.GetProperty("polls").GetInt32());
         Assert.False(r.GetProperty("noAnswer").GetProperty("disabled").GetBoolean());
         var (en, uk) = PageI18nTests.Dictionaries(page.Replace("\r\n", "\n", StringComparison.Ordinal));
-        foreach (string k in new[] { "outageRefresh", "outageRefreshing", "outageRefreshed", "outageReadNetwork", "outageReadFormat", "outageReadFailed", "outageReadBlocked", "outageNotChecked", "outageCheckTryAgain", "outageRefreshNoAnswer" })
+        foreach (string k in new[] { "outageRefresh", "outageRefreshing", "outageRefreshed", "outageRefreshedOld", "outageRefreshedStale", "outageReadNetwork", "outageReadFormat", "outageReadFailed", "outageReadBlocked", "outageNotChecked", "outageCheckTryAgain", "outageRefreshNoAnswer" })
             Assert.True(en.Contains(k) && uk.Contains(k), k);
     }
 

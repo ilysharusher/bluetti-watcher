@@ -1,3 +1,4 @@
+using BluettiWatcher.Update;
 using System.Text.Json;
 
 namespace BluettiWatcher.Tests;
@@ -27,6 +28,42 @@ public sealed partial class PageI18nTests
         Assert.Equal(JsonSerializer.Serialize(new[] { text }), JsonSerializer.Serialize(doc.RootElement[1]));
     }
 
+    /// <summary>Where the schedule's time came from asks for nothing, so the card leaves it out; a note beside it stays.</summary>
+    [Fact]
+    public void Show_UpdateTimeUnreadable_IsNoNoteAndHidesNoOther()
+    {
+        string test = NoRecentReading + """
+            const quiet = { code: 'dtek-update-unreadable', text: 'unreadable', args: [] }, loud = { code: 'dtek-site-blocked', text: 'blocked', args: [] }, out = [];
+            for (const notes of [[quiet], [quiet, loud]]) {
+              lastNow.dtekWatcher = { state: 'none', windows: [], queues: [], queue: null, today: '', tomorrow: '', notes, note: notes.map((n) => n.text).join('; ') };
+              show(); out.push($('dtekNote').textContent === (notes.length > 1 ? t('n_dtek_site_blocked') : ''));
+            }
+            console.log(JSON.stringify(out));
+            """;
+        Assert.Equal("[true,true]", RunScript(WholePage(Page(), test)));
+    }
+
+    /// <summary>Every code the update can send, a new one of UpdateCodes among them.</summary>
+    public static TheoryData<string> UpdateProblems() =>
+    [
+        .. typeof(UpdateCodes).GetFields().Select(f => (string)f.GetRawConstantValue()!),
+        UpdateInstaller.NoPwsh, UpdateInstaller.PolicyRefuses, UpdateInstaller.TaskRights, UpdateInstaller.OtherFolder,
+        UpdateInstaller.Health, UpdateInstaller.InstallerFailed, UpdateInstaller.Interrupted, UpdateInstaller.Hung, UpdateInstaller.StepFailed,
+        BrokerRefresh.Declined, BrokerRefresh.Refused, BrokerRefresh.Failed, BrokerRefresh.ByHand,
+        "off", "no-offer",
+    ];
+
+    [Theory]
+    [MemberData(nameof(UpdateProblems))]
+    public void Dictionary_HasTheUpdateProblemInBothLanguages(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        string page = Page().Replace("\r\n", "\n", StringComparison.Ordinal);
+        var (start, _, end) = Blocks(page);
+        string key = "up_" + code.Replace('-', '_');
+        Assert.Equal(2, DictEntry().Matches(page[start..end]).Count(m => string.Equals(m.Groups[1].Value, key, StringComparison.Ordinal)));
+    }
+
     [Theory]
     [InlineData("GPV")]
     [InlineData("PowerShell")]
@@ -39,6 +76,8 @@ public sealed partial class PageI18nTests
     {
         string page = Page().Replace("\r\n", "\n", StringComparison.Ordinal);
         var (start, _, end) = Blocks(page);
-        Assert.Empty(DictEntry().Matches(page[start..end]).Where(m => m.Groups[2].Value.Contains(word, StringComparison.Ordinal)).Select(m => m.Groups[1].Value));
+        // These two may say PowerShell: the reader has to install it by that name, or to type a command into it
+        Assert.Empty(DictEntry().Matches(page[start..end]).Where(m => m.Groups[2].Value.Contains(word, StringComparison.Ordinal)
+            && (word, m.Groups[1].Value) is not ("PowerShell", "up_no_pwsh" or "up_policy_refuses")).Select(m => m.Groups[1].Value));
     }
 }

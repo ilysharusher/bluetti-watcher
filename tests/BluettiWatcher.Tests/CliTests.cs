@@ -29,7 +29,16 @@ public sealed class CliTests
         Assert.Equal(CliAction.Run, Cli.Parse(["--dry-run", "--port", "18999"]).Action);
         Assert.Equal(CliAction.Version, Cli.Parse(["--version"]).Action);
         Assert.Equal(CliAction.CloudLogin, Cli.Parse(["--cloud-login", "--data-dir", "x"]).Action);
+        Assert.Equal(CliAction.BrokerUpdate, Cli.Parse(["--broker-update"]).Action);
     }
+
+    // it runs elevated: no path, version or folder is taken from the line
+    [Theory]
+    [InlineData("--broker-update", "2.2.1")]
+    [InlineData("--broker-update", "--data-dir", "x")]
+    [InlineData("--port", "18999", "--broker-update")]
+    public void The_broker_update_takes_no_argument(params string[] args) =>
+        Assert.Equal(CliAction.Error, Cli.Parse(args).Action);
 
     [Theory]
     [InlineData("--config")]
@@ -71,7 +80,7 @@ public sealed class CliTests
     [Fact]
     public void The_version_line_names_the_product_and_the_project_version()
     {
-        Assert.Equal("Bluetti Watcher 2.1.0", Cli.VersionText());
+        Assert.Equal("Bluetti Watcher 2.2.0", Cli.VersionText());
     }
 
     [Fact]
@@ -136,7 +145,7 @@ public sealed class CliTests
     {
         using var run = await new Run().Execute("--version");
         Assert.Equal(0, run.Outcome!.Exit);
-        Assert.Equal("Bluetti Watcher 2.1.0" + Environment.NewLine, run.Out.ToString());
+        Assert.Equal("Bluetti Watcher 2.2.0" + Environment.NewLine, run.Out.ToString());
         Assert.Equal(0, run.Logins);
     }
 

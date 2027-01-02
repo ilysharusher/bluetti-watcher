@@ -6,6 +6,40 @@ The release notes on GitHub are this file's section for the tag.
 
 ## [Unreleased]
 
+## [2.2.0] - 2027-01-02
+
+### Added
+
+- The outage card says when the distributor has announced emergency outages and its schedules are not in force
+  (`dtekWatcher.emergency`) or may not be (`null`), and links to the distributor's page (`dtekWatcher.siteUrl`).
+- Updates from the page: a notification and an Update button in Settings when a newer release is out. The release's
+  signature is checked before anything of it runs, and a failed or cut update leaves a working version running. To come
+  to this version, run `install.ps1 -Apply` by hand once, from an elevated PowerShell if you use the admin broker.
+- Automatic updates, a switch in Settings, off at first: a release installs itself 24 hours after it was signed, with the
+  mains on and no planned outage near.
+- An "Update the helper" button that refreshes the admin broker's copy behind the Windows administrator prompt.
+- A daily request to `github.com` for the latest release, anonymous; `"updateCheck": false` turns it and the updates off.
+- The notification group "Program updates" (`updates`), `GET`/`PUT /api/update`, `POST /api/update/install` and
+  `/api/update/broker`.
+
+### Changed
+
+- The page's language is picked in Settings (a list, English and Ukrainian) and no longer in the header. The page is in English
+  until another language is picked, whatever the browser's language; a choice made earlier stays.
+- The power modes stand at the top of the header without the "Power" label; each mode's tooltip says what it does.
+- `install.ps1` gives the user full control of the program's own scheduled task `BluettiWatcher`, so the service can update
+  itself without elevation. The task runs with the user's own rights, as before.
+- Two runs of `install.ps1 -Apply` at once: the second says so, changes nothing and exits 2.
+- The outage card shows its 24-hour grid at once, emergency outages and a missing schedule included: the cell is the plan,
+  the stripes over it are what really happened, right on clock-change days too. The outage times as text moved under
+  Details, which no longer lists sources that work and other technical facts.
+
+### Fixed
+
+- A stale schedule no longer promises when the power will be back or that the battery lasts until then: the card says the
+  time is not known and how long the battery lasts.
+- "Check now" no longer answers a green "Schedule checked" when the source has nothing newer than the stale schedule.
+
 ## [2.1.0] - 2026-12-29
 
 ### Added

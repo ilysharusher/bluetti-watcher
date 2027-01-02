@@ -172,7 +172,7 @@ internal sealed partial class StationApi
         w.WriteEndObject();
     }
 
-    private static void Note(Utf8JsonWriter w, string name, PageNote? n)
+    internal static void Note(Utf8JsonWriter w, string name, PageNote? n)
     {
         if (n is null) { w.WriteNull(name); return; }
         w.WriteStartObject(name);
@@ -245,6 +245,8 @@ internal sealed partial class StationApi
         w.WriteString("update", v.Update);
         Time(w, "collectedAt", v.CollectedAt);
         Time(w, "checkedAt", v.CheckedAt);
+        if (v.Emergency is { } emergency) w.WriteBoolean("emergency", emergency); else w.WriteNull("emergency");
+        w.WriteString("siteUrl", v.SiteUrl);
         w.WriteString("datasetState", v.DatasetState);
         w.WriteString("siteState", v.SiteState);
         w.WriteStartArray("queues");

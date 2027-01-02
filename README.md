@@ -50,7 +50,7 @@ pwsh -NoProfile -File install.ps1 -Apply
 - **Power modes**: Normal, Eco, Max and your own, picked by Auto rules or by hand; every change undone on leaving.
 - **Safe hibernation**: levels act only on two agreeing readings; implausible jumps are rejected.
 - **Battery time learned from your station**: a loss model fitted to your past cuts, with a likely range.
-- **Dashboard** in English and Ukrainian: battery, load, time left, cut history, charts from 1 hour to 30 days; fits a phone.
+- **Dashboard** in English or Ukrainian (Settings → Language): battery, load, time left, cut history, charts from 1 hour to 30 days; fits a phone.
 - **Tray icon and Windows notifications**: mains lost and back, a mode the program switched, low battery, failures,
   station alarms; all off with one switch.
 - **Outage schedule**: planned outages on the battery chart, the charge expected when mains returns.
@@ -135,8 +135,8 @@ Without the broker the service runs fine; only the actions that need it report s
   (hides the icon until the service restarts; the service keeps running).
 - **Notifications**: Windows toasts for mains lost and back, a mode the program switched on its own (an Auto rule, a
   dropped choice; a mode you pick yourself shows none), low battery, failed actions, an admin broker older than the
-  service, and station faults, warnings and over-temperature. "Notifications" on the Settings card turns them all off;
-  "Set up" beside it switches each group; the same switches live in
+  service, station faults, warnings and over-temperature, and program updates. "Notifications" on the Settings card
+  turns them all off; "Set up" beside it switches each group; the same switches live in
   [`notifications.json`](docs/configuration.md#notifications-notificationsjson). No icon (`"tray": false` or
   `--no-tray`) means no notifications.
 - **Flag file** `%ProgramData%\BluettiWatcher\power-mode.json`: the current mode and battery level for other programs
@@ -200,8 +200,8 @@ A report helps: [station support](https://github.com/vitaliy-shatskiy/bluetti-wa
   the service runs without a station: no polling, no battery alarms, no automatic eco or hibernation; the outage
   schedule and a mode picked by hand still work. The cloud may stop working if BLUETTI changes its API.
   [Details](docs/design.md#4-cloud-fallback).
-- **Outage schedule** (off by default): the next planned outage and today's and tomorrow's outage windows for your
-  queue, a 24-hour grid under Details, the last 30 days of planned outages as striped bands on the battery chart. During
+- **Outage schedule** (off by default): the next planned outage and today's and tomorrow's outage hours for your
+  queue beside what really happened, the last 30 days of planned outages as striped bands on the battery chart. During
   a cut the card says until when the battery lasts and how much charge is left when mains returns. Turn it on with
   `"dtekWatcher": { "enabled": true, "queues": ["GPV1.1"] }`, or save a schedule address on the Settings card, under
   More settings (a schedule with several queues needs `queues` too). Two formats are read: the DTEK dataset (Kyiv
@@ -240,7 +240,10 @@ does: set `"wakeEveryMinutes": 45` in `config.json` and restart the task.
   `"dryRun": true` is the test mode: every command, mode action and hibernation is logged instead of run, and nothing the
   program decided is kept for a later real run. Readings, cloud history, learned values, the outage schedule and the
   settings you change on the page outside Power modes and the hibernate row are still saved.
-- **Nothing leaves the PC** unless you turn on a module:
+- **The update check** is the only request the service makes on its own: once a day it downloads one small file from the
+  latest release on `github.com`, anonymously, with nothing about you or the station in the request. An update itself
+  comes from there too. `"updateCheck": false` in `config.json` turns the check off, and the Update button with it.
+- **Nothing else leaves the PC** unless you turn on a module:
   - Cloud fallback: `sso.bluettipower.com` (sign-in, token refresh) and `gw.bluettipower.com` (device list, live state,
     at most 40 history reads a day). The token stays in the data directory and is never logged.
   - Outage schedule: the public dataset on `raw.githubusercontent.com`, or the schedule address you set; with
@@ -256,6 +259,21 @@ Reporting a vulnerability: [SECURITY.md](SECURITY.md).
 
 The release is not code-signed. Compare `(Get-FileHash <zip>).Hash` with the `.sha256` file from the same release, then
 unblock the extracted folder: `Get-ChildItem -Recurse | Unblock-File`.
+
+</details>
+
+<details>
+<summary><b>The page says that a new version cannot be installed from here.</b></summary>
+
+The line under the version names the reason; it is checked again within an hour.
+
+- **PowerShell 7 is missing:** `winget install Microsoft.PowerShell`, then sign in to Windows again, so the service finds it.
+- **The program may not change its own task:** the task was registered from an elevated PowerShell by an older release.
+  Run `install.ps1 -Apply` of the new release in an elevated PowerShell once; later updates work from the page.
+- **Windows does not allow scripts:** in PowerShell 7 `Get-ExecutionPolicy` says `Restricted` or `AllSigned`.
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` allows them, unless your organization sets the policy. The
+  program never changes it.
+- **An installation failed:** `update.log` in `%LOCALAPPDATA%\bluetti-watcher` holds the installer's output.
 
 </details>
 
@@ -311,10 +329,25 @@ Stop-ScheduledTask BluettiWatcher; Start-ScheduledTask BluettiWatcher
 
 ## Update and uninstall
 
-To update, run `install.ps1 -Apply` from the new release's folder. Your settings, the history and the cloud token stay;
-the new exe is swapped in within seconds, and a failed health check puts the previous one back. With the admin broker,
-also run `install.ps1 -Broker -Apply` from an elevated PowerShell: the broker runs its own copy of the exe, and
-`/api/health` and the tray say when that step is due. What changed: [CHANGELOG.md](CHANGELOG.md).
+When a new release is out, a notification says so once and the Settings card shows its version with an **Update** button.
+The button downloads the release, checks its signature and installs it; the service stops for some seconds and the page
+comes back with the new version. Your settings, the history and the cloud token stay. What changed:
+[CHANGELOG.md](CHANGELOG.md).
+
+- **It needs** PowerShell 7 and the mains: during a power cut nothing is installed.
+- **Automatic updates**, a switch on the same card, is off at first. When on, a release installs itself 24 hours after it
+  was signed, once the mains is on and no planned outage is within 30 minutes. A version that failed or was
+  cut off waits for the button.
+- **When an update fails**, the previous version runs again and the card says why. After a power loss half-way, a working
+  version runs within 10 minutes of your next sign-in to Windows, with nothing to do by hand.
+- **The admin broker** runs its own copy of the exe. When that copy is older, the card shows **Update the helper**; it
+  raises the Windows administrator prompt, which may only blink in the taskbar. After an install by hand it works only
+  while your version is the latest release.
+- **By hand**: `install.ps1 -Apply` from the new release's folder, as in [Install](#install). This is needed once to come
+  to 2.2.0, as older versions have no button. If you use the admin broker, run it from an elevated PowerShell: that
+  updates the broker too.
+
+If the button is not there or an update does not start, see the [FAQ](#faq).
 
 <details>
 <summary>Uninstall</summary>
@@ -325,6 +358,7 @@ On mains, in this order:
 2. Stop the service and remove its tasks and files:
 
 ```powershell
+Unregister-ScheduledTask -TaskName BluettiWatcherUpdate -Confirm:$false -ErrorAction SilentlyContinue   # there only while an update runs
 Disable-ScheduledTask -TaskName BluettiWatcher | Out-Null
 Stop-ScheduledTask -TaskName BluettiWatcher
 Get-Process BluettiWatcher, BluettiWatcherService -ErrorAction SilentlyContinue | Wait-Process -Timeout 30

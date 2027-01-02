@@ -10,31 +10,25 @@ main{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,
 .card{background:var(--bg);border:1px solid var(--edge);border-radius:14px;padding:18px 20px;min-width:0}
 h1{font-size:16px;line-height:22px;margin:0;font-weight:600}
 h2{font-size:11px;line-height:16px;margin:0 0 12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
-.head{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand lang" "chips mode";align-items:center;gap:12px 20px}
+.head{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand mode" "chips mode";align-items:center;gap:12px 20px}
 .head .sp{display:none}
-.head .brand{grid-area:brand}.head .chips{grid-area:chips}.head .modebox{grid-area:mode;align-self:end}.head #langSeg{grid-area:lang;justify-self:end;align-self:start}
+.head .brand{grid-area:brand}.head .chips{grid-area:chips}.head .chips{align-self:start}.head .modebox{grid-area:mode;align-self:start}
 .brand{display:flex;align-items:center;gap:12px}
 .brand svg{width:34px;height:34px;flex:none}
 .brand .sub{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 .brand .sub span+span{margin-left:10px}
 #title .model{margin-left:10px;font-weight:400;color:var(--dim)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-/* the power controls: one grid, a label column and a control column; both groups the same height, segment width and right edge */
-.modebox{display:grid;grid-template-columns:auto auto;align-items:center;gap:8px 12px}
+/* the power controls: the modes in a row as high as the name beside them; After eco (the legacy engine) has a label of its own */
+.modebox{display:grid;grid-template-columns:auto auto;grid-template-rows:minmax(40px,auto);justify-content:end;align-items:center;gap:12px}
+#modeSeg{grid-column:1/-1;justify-self:end}
 .modebox .cl{color:var(--dim);font-size:12px;text-align:right;white-space:nowrap}
 .modebox .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,auto)}
-#modeSeg button{min-width:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#modeMore{all:unset;cursor:pointer;height:30px;line-height:30px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 14px;border-radius:5px;font-size:13px;color:var(--dim)}#modeMore[aria-pressed=true]{background:var(--accent);color:#fff}#modeMore:focus-visible{outline:1px solid var(--accent)}
+#modeSeg button{min-width:0;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#modeMore{all:unset;cursor:pointer;height:30px;line-height:30px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 14px;border-radius:5px;font-size:13px;font-weight:600;color:var(--dim)}#modeMore[aria-pressed=true]{background:var(--accent);color:#fff}#modeMore:focus-visible{outline:1px solid var(--accent)}
 #modeSeg button,#planSeg button{height:30px;padding:0 14px;font-size:13px;text-align:center}
 /* under the buttons: what is in force, then the Windows power plan; the line keeps its height */
-.modebox .mline{grid-column:1/-1;width:0;min-width:100%;min-height:26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 10px}
+.modebox .mline{grid-column:1/-1;max-width:560px;justify-self:end;min-height:26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 10px}
 .modebox .hint{color:var(--dim);font-size:12px;text-align:right}
-/* the language: a small text toggle in the corner, the chosen one bright */
-.lang{display:flex;align-items:center;font-size:12px;line-height:18px}
-.lang button{all:unset;cursor:pointer;padding:2px 4px;color:var(--dim);letter-spacing:.04em}
-.lang button:hover{color:var(--text)}
-.lang button[aria-pressed=true]{color:var(--text);font-weight:600}
-.lang button+button{margin-left:8px}
-.lang button:focus-visible{outline:1px solid var(--accent)}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:26px;max-width:100%;padding:4px 11px;border-radius:13px;background:var(--raised);font-size:12px;line-height:16px;color:var(--text)}
 .chip i{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
 /* a copy icon inside a line of text: 24 px to hit, the line keeps its height */
@@ -95,9 +89,10 @@ details summary{cursor:pointer;color:var(--dim);font-size:12px}
 .dban svg{width:18px;height:18px}
 .dban.off{background:rgba(224,165,58,.10);border:1px solid rgba(224,165,58,.35);color:#f3c879}
 .dban.ok{background:rgba(95,173,101,.09);border:1px solid rgba(95,173,101,.3);color:#9bd59f}
-.dban span{color:var(--text)}
-.dtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.dban span{color:var(--text)}.dban .dside{margin-left:auto}.dside.ok{color:#9bd59f}.dside.bad{color:#ef9191}
 .dq{color:var(--dim);font-size:12px}p.dq{margin:0;font-size:13px;color:var(--text)}
+/* the day as 24 hour cells: the fill is the plan (a half-hour outage fills its half), the stripes over it are what happened */
+#dtekQueue{margin:0 0 0 12px;color:var(--text)}#dtekTabs{margin-right:12px}#dtekTabs button:disabled{cursor:default;opacity:.5}#dtekTabs button:disabled:hover{color:var(--dim)}
 .dgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
 .dgrid .c{height:58px;border-radius:9px;border:1px solid var(--edge);background:var(--onc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12px;font-variant-numeric:tabular-nums;color:#b9c6ba;transition:transform .15s,border-color .15s;position:relative;overflow:hidden}
 .dgrid .c>span,.dgrid .c>svg{position:relative;z-index:1}
@@ -112,15 +107,13 @@ details summary{cursor:pointer;color:var(--dim);font-size:12px}
 .dgrid .c.nd{background:repeating-linear-gradient(135deg,rgba(139,142,149,.12) 0 2px,transparent 2px 7px);color:var(--dim)}
 .dgrid .c.now{outline:2px solid var(--text);outline-offset:2px}
 .dgrid .c.now.off{animation:glow 2s ease-in-out infinite}
-#dtekMore{margin-top:14px}#dtekMore[open] summary{margin-bottom:8px}#dtekHours{margin-bottom:12px}
-.dlist{display:grid;gap:6px;font-size:13px}.dlist .dq:not(:first-child){margin-top:6px}.dday{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}.dday>.dim{min-width:120px}
-.dfc{margin:-6px 0 14px;font-size:13px}.dfc.ok{color:#9bd59f}.dfc.bad{color:#ef9191}
-.rfm{font-size:12px;color:var(--dim);margin-right:10px}.rfm.ok{color:var(--ok)}.rfm.bad{color:var(--bad)}
+.dlegend{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:12px;color:var(--dim);font-size:12px}.dlegend b{display:inline-block;width:16px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}.dsite{float:right;margin-top:14px;font-size:12px;color:var(--accent)}
+.note a{color:var(--accent)}#dtekMore{margin-top:14px}#dtekMore[open] summary{margin-bottom:8px}#dtekBody .rowbar{align-items:baseline}#dtekNote:empty{display:none}.ts{display:flex;flex-wrap:wrap;gap:2px 16px;font-variant-numeric:tabular-nums}
+
+.rfm{font-size:12px;color:var(--dim);margin-right:10px}.rfm.ok{color:var(--ok)}.rfm.bad{color:var(--bad)}.rfm:empty{margin:0}
 .ib{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:28px;height:28px;margin-left:6px;border-radius:6px;color:var(--dim)}.ib:hover{background:var(--raised);color:var(--text)}.ib:focus-visible{outline:2px solid var(--accent)}.ib:disabled{cursor:default}.ib svg{width:16px;height:16px}.ib[aria-busy="true"] svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.ofm{margin-top:12px;max-width:520px;font-size:13px}.ofm form+form{margin-top:12px}.ofm label{display:block;margin-bottom:6px}.ofr{display:flex;gap:8px;align-items:center}.ofr input{flex:1;min-width:0;min-height:24px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--text);font:inherit;font-size:12px}.ofr input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}.slegend{display:flex;gap:8px 18px;color:var(--dim);font-size:12px;flex-wrap:wrap;margin:14px 0 4px}
-.slegend+.dday{margin-top:14px}
-.slegend b{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.ofm{margin-top:12px;max-width:520px;font-size:13px}.ofm form+form{margin-top:12px}.ofm label{display:block;margin-bottom:6px}.ofr{display:flex;gap:8px;align-items:center}.ofr input{flex:1;min-width:0;min-height:24px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--text);font:inherit;font-size:12px}.ofr input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 .kpi{background:var(--frame);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;min-width:0}
 /* label, value and note rows shared across a row of tiles: a label that wraps moves every value of the row together */
@@ -169,7 +162,13 @@ main>*{animation-delay:calc((min(sibling-index(),6) - 1) * .06s)}
 .mp .auto{line-height:34px}.mp .auto b{font-weight:600}
 .mp details.adv{margin:12px 0}.mp details.adv>summary{margin-bottom:0}.mp details.adv[open]>summary{margin-bottom:8px}
 .mp .enf{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}
-#modesHib{font-size:13px}
+#modesHib,.mp .lr{font-size:13px}
+.mp .lr{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:16px;max-width:520px;min-height:36px}
+/* the updates: rows like the language's, what is wrong or under way as a line under its row */
+.mp .lr .nm{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+#updBox :is(.msg,.help,#updCmd){max-width:520px}#updBox .msg{margin:0 0 6px}#updBox .msg:empty{display:none}#updBox .help{margin-top:-4px}#updBroker{margin-top:8px}
+#updCmd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:6px}#updCmd code{max-width:100%;overflow-x:auto;font-size:11px;white-space:nowrap}
+#updChip{align-self:center;margin-left:4px}
 /* a settings row: the name left, the control right, every control in one column */
 #modesHib .sr{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:16px;max-width:520px;min-height:36px}
 #modesHib .sr .nm{display:flex;align-items:center;gap:12px;color:var(--text)}
@@ -266,12 +265,14 @@ body.down #gridChip,body.down .top{filter:grayscale(1);opacity:.55}
 /* wide monitors (2K): a wider page, the same layout */
 @media(min-width:1800px){main{max-width:1560px}body{padding:28px}.top{grid-template-columns:360px 1fr}.ring svg{width:280px;height:280px}.ring .pct{font-size:64px;line-height:68px}.v{font-size:34px;line-height:42px}}
 @media(min-width:2200px){html{zoom:1.15}}
-@media(max-width:900px){.head{grid-template-columns:1fr auto;grid-template-areas:"brand lang" "chips chips" "mode mode"}.top{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.modebox{grid-template-columns:auto 1fr}.modebox .cl{text-align:left}.modebox .hint{text-align:left}.modebox .mline{justify-content:flex-start}.dgrid{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:900px){.head{grid-template-columns:minmax(0,1fr);grid-template-areas:"brand" "chips" "mode"}.top{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.modebox{grid-template-columns:auto 1fr;justify-content:start}#modeSeg,.modebox .mline{justify-self:start}.modebox .cl{text-align:left}.modebox .hint{text-align:left}.modebox .mline{justify-content:flex-start}.dgrid{grid-template-columns:repeat(6,1fr)}}
+/* the outage card in a narrow window: the title, the state and the check in one row, the days and the queue in the next */
+@media(max-width:760px){#dtekCard .bar{display:grid;grid-template-columns:1fr auto auto;align-items:center}#dtekCard .bar>span[style]{display:none}#dtekTabs{grid-area:2/1;justify-self:start;margin:10px 0 0}#dtekQueue{grid-area:2/2/3/4;justify-self:end;margin:10px 6px 0 0}#dtekRefreshMsg{grid-area:3/1/4/4;margin:8px 0 0}#dtekRefreshMsg:empty{margin:0}#dtekChip{grid-area:1/2}#dtekRefresh{grid-area:1/3}}
 /* phones */
 @media(max-width:600px){body{padding:10px}main{gap:8px}.brand h1 .model{display:block}#title .model{margin-left:0}.card{padding:14px;border-radius:12px}.tiles{gap:8px}.v{font-size:24px;line-height:30px}.v small{font-size:12px;margin:0 4px 0 2px}
   .ring svg{width:200px;height:200px}.ring .pct{font-size:46px;line-height:50px}
   #modeSeg button,#planSeg button{padding:0 6px}#modeMore{padding:0 6px;max-width:90px}
-  .dgrid{gap:4px}.dgrid .c{height:48px;font-size:11px;gap:3px}.dban b{font-size:14px}
+  .dgrid{gap:4px}.dgrid .c{height:48px;font-size:11px;gap:3px}.dban .dside{margin-left:0}.dban b{font-size:14px}
   #dtekBody .rowbar{grid-template-columns:1fr!important;gap:0;margin-bottom:6px}
   .ring svg{width:220px;height:220px}.ring .wh{font-size:11px;line-height:15px}.ring{padding:12px}
   td,th{padding:6px 4px;font-size:11px;white-space:normal}.bar{flex-wrap:wrap}}
@@ -279,7 +280,7 @@ body.down #gridChip,body.down .top{filter:grayscale(1);opacity:.55}
 @media(max-width:400px){.modebox{grid-template-columns:minmax(0,1fr)}.modebox .seg{grid-auto-columns:minmax(0,auto)}}
 @media(max-width:360px){.tiles{grid-template-columns:minmax(0,1fr)}table{display:block;overflow-x:auto}.seg button{height:auto;min-height:24px;line-height:16px;display:flex;align-items:center}#rangeSeg button{padding:0 5px}}
 </style></head><body><main>
-<div class="card head"><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#26282c"/><rect x="8" y="11" width="16" height="12" rx="2.5" fill="none" stroke="#5fad65" stroke-width="2"/><rect x="24.5" y="14.5" width="2.5" height="5" rx="1" fill="#5fad65"/><path d="M17 13.5l-3.5 4.5h3l-1 3.5 3.5-4.5h-3z" fill="#5fad65"/></svg><div><h1 id="title"></h1><div class="sub" id="readAt"></div></div></div><div class="chips"><span class="chip" id="gridChip"><i></i><span></span></span><span class="chip" id="ecoChip" hidden><i></i><span></span></span><span class="chip warn" id="staleChip" hidden><i></i><span></span></span><span class="chip" id="srcOffChip" hidden><i></i><span></span></span><span class="chip acc" id="maxChip" hidden><i></i><span></span></span><span class="chip" id="noteChip" hidden><i></i><span></span></span></div><span class="sp"></span><div class="modebox"><span class="cl" data-i18n="powerLabel"></span><div class="seg" id="modeSeg" role="group" data-i18n-aria="powerMode"><button data-m="auto" data-i18n="modeAuto" data-i18n-title="modeAutoTip"></button><button data-m="eco" data-i18n="modeEco" data-i18n-title="modeEcoTip"></button><button data-m="max" data-i18n="modeMax" data-i18n-title="modeMaxTip"></button></div><span class="cl" id="planLabel" data-i18n="afterEco"></span><div class="seg" id="planSeg" role="group" data-i18n-aria="afterEcoAria"><button data-p="balanced" data-i18n="planBalanced" data-i18n-title="planBalancedTip"></button><button data-p="high" data-i18n="planHigh" data-i18n-title="planHighTip"></button><button data-p="previous" data-i18n="planPrevious" data-i18n-title="planPreviousTip"></button></div><div class="mline"><div class="hint" id="modeLine" role="status" aria-live="polite"></div><span class="chip" id="planChip" hidden><i></i><span></span></span></div></div><div class="lang" id="langSeg" role="group" data-i18n-aria="language"><button data-lang="en" data-i18n="langEn"></button><button data-lang="uk" data-i18n="langUk"></button></div></div>
+<div class="card head"><div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#26282c"/><rect x="8" y="11" width="16" height="12" rx="2.5" fill="none" stroke="#5fad65" stroke-width="2"/><rect x="24.5" y="14.5" width="2.5" height="5" rx="1" fill="#5fad65"/><path d="M17 13.5l-3.5 4.5h3l-1 3.5 3.5-4.5h-3z" fill="#5fad65"/></svg><div><h1 id="title"></h1><div class="sub" id="readAt"></div></div></div><div class="chips"><span class="chip" id="gridChip"><i></i><span></span></span><span class="chip" id="ecoChip" hidden><i></i><span></span></span><span class="chip warn" id="staleChip" hidden><i></i><span></span></span><span class="chip" id="srcOffChip" hidden><i></i><span></span></span><span class="chip acc" id="maxChip" hidden><i></i><span></span></span><span class="chip" id="noteChip" hidden><i></i><span></span></span><button type="button" class="lk" id="updChip" hidden></button></div><span class="sp"></span><div class="modebox"><div class="seg" id="modeSeg" role="group" data-i18n-aria="powerMode"><button data-m="auto" data-i18n="modeAuto" data-i18n-title="modeAutoTip"></button><button data-m="eco" data-i18n="modeEco" data-i18n-title="modeEcoTip"></button><button data-m="max" data-i18n="modeMax" data-i18n-title="modeMaxTip"></button></div><span class="cl" id="planLabel" data-i18n="afterEco"></span><div class="seg" id="planSeg" role="group" data-i18n-aria="afterEcoAria"><button data-p="balanced" data-i18n="planBalanced" data-i18n-title="planBalancedTip"></button><button data-p="high" data-i18n="planHigh" data-i18n-title="planHighTip"></button><button data-p="previous" data-i18n="planPrevious" data-i18n-title="planPreviousTip"></button></div><div class="mline"><div class="hint" id="modeLine" role="status" aria-live="polite"></div><span class="chip" id="planChip" hidden><i></i><span></span></span></div></div></div>
 <!-- First-run setup (/api/health sources: setup, or Change station): find the station over Bluetooth or pick it from the BLUETTI account -->
 <div class="card" id="setupCard" hidden><div class="bar"><h2 style="margin:0" data-i18n="setupTitle"></h2><span style="flex:1"></span><button type="button" class="lk" id="setupClose" hidden data-i18n="setupClose"></button></div>
   <div class="note" data-i18n="setupWhy"></div>
@@ -300,8 +301,8 @@ body.down #gridChip,body.down .top{filter:grayscale(1);opacity:.55}
   </div>
 </div>
 
-<div class="card" id="dtekCard" hidden><div class="bar"><h2 style="margin:0" data-i18n="dtekTitle"></h2><span style="flex:1"></span><span class="rfm" id="dtekRefreshMsg" role="status" aria-live="polite"></span><span class="chip" id="dtekChip"><i></i><span></span></span><button type="button" class="ib" id="dtekRefresh" hidden data-i18n-aria="outageRefresh" data-i18n-title="outageRefresh"></button></div>
-  <div id="dtekPill" style="margin-top:10px"></div><div id="dtekGrid"></div><details id="dtekMore"><summary data-i18n="dtekDetails"></summary><div id="dtekHours"></div><div id="dtekBody"></div></details><div class="note" id="dtekNote"></div></div>
+<div class="card" id="dtekCard" hidden><div class="bar"><h2 style="margin:0" data-i18n="dtekTitle"></h2><span class="dq" id="dtekQueue"></span><span style="flex:1"></span><span id="dtekTabs"></span><span class="rfm" id="dtekRefreshMsg" role="status" aria-live="polite"></span><span class="chip" id="dtekChip"><i></i><span></span></span><button type="button" class="ib" id="dtekRefresh" hidden data-i18n-aria="outageRefresh" data-i18n-title="outageRefresh"></button></div>
+  <div id="dtekPill"></div><div id="dtekGrid"></div><details id="dtekMore"><summary data-i18n="dtekDetails"></summary><div id="dtekBody"></div></details><div class="note" id="dtekNote"></div></div>
 
 <div class="card">
   <div class="bar"><h2 style="margin:0" data-i18n="batteryAndLoad"></h2><span style="flex:1"></span>
@@ -319,7 +320,16 @@ body.down #gridChip,body.down .top{filter:grayscale(1);opacity:.55}
 </div>
 
 <!-- Settings (hibernation, notifications, the test notification): always open, painted by the modes script once the engine answered -->
-<div class="card mp" id="setCard" hidden><h2 data-i18n="setTitle"></h2><div class="msg" id="setMsg" role="status" aria-live="polite" hidden></div><div id="modesHib"></div>
+<div class="card mp" id="setCard"><h2 data-i18n="setTitle"></h2><div class="msg" id="setMsg" role="status" aria-live="polite" hidden></div><div id="modesHib"></div>
+  <div class="lr"><label for="langSel" data-i18n="language"></label><select id="langSel"><option value="en" data-i18n="langEn"></option><option value="uk" data-i18n="langUk"></option></select></div>
+  <!-- the program's own updates (GET /api/update): painted by the updates script, hidden while the service has none to tell -->
+  <div id="updBox" hidden>
+    <div class="lr"><div class="nm"><span id="updCur"></span><a class="lk" id="updFix" target="_blank" rel="noopener noreferrer" hidden></a></div><span class="dim" id="updState"></span></div>
+    <div class="lr" id="updNew" hidden><div class="nm"><span id="updOut"></span><a class="lk" id="updNotes" target="_blank" rel="noopener noreferrer" hidden></a></div><button type="button" class="b pri" id="updGo"></button></div>
+    <div class="msg" id="updMsg" role="status" aria-live="polite"></div>
+    <div id="updAutoRow"><div class="lr"><label for="updAuto" id="updAutoL" data-i18n="upAuto"></label><button type="button" class="sw" role="switch" id="updAuto" aria-checked="false" aria-labelledby="updAutoL" aria-describedby="updAutoHelp"><span class="tr"></span></button></div><div class="help" id="updAutoHelp" data-i18n="upAutoHelp"></div></div>
+    <div id="updBroker" hidden><div class="lr"><span id="updBrokerName"></span><button type="button" class="b" id="updBrokerGo" data-i18n="upBrokerGo"></button></div><div class="msg" id="updBrokerMsg" role="status" aria-live="polite"></div><div id="updCmd" hidden><code id="updCmdText"></code> <button type="button" class="b" id="updCmdCopy"></button></div></div>
+  </div>
   <details id="setMore" class="ofm" hidden><summary><span data-i18n="modesAdvanced"></span></summary>
     <form id="capForm" novalidate hidden><label for="capWh" data-i18n="capWhLabel"></label><div class="ofr"><input id="capWh" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="setMsg"><button class="b" id="capSave" data-i18n="capWhSave"></button></div></form>
     <form id="outageForm" novalidate hidden><label for="outageUrl" data-i18n="outageUrlLabel"></label><div class="ofr"><input id="outageUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="setMsg"><button class="b" id="outageSave" data-i18n="outageUrlSave"></button></div></form>
@@ -347,8 +357,8 @@ body.down #gridChip,body.down .top{filter:grayscale(1);opacity:.55}
 const I18N = {
 en: {
   appName: "Bluetti Watcher",
-  langEn: "EN",
-  langUk: "УКР",
+  langEn: "English",
+  langUk: "Українська",
   language: "Language",
   powerMode: "Power mode",
   modeAuto: "Auto",
@@ -361,7 +371,8 @@ en: {
   modeEcoTip: "Eco now",
   modeMax: "Max",
   modeMaxTip: "Full performance until mains changes",
-  powerLabel: "Power",
+  modeAutoHint: "Power mode of the PC. Auto picks it by the mains, the battery and your rules.",
+  modeHoldHint: "Power mode of the PC. {name} stays until you choose Auto.",
   planChipText: "Power plan “{p}”",
   afterEco: "After eco",
   afterEcoCustom: "After eco: a plan set by hand",
@@ -527,6 +538,50 @@ en: {
   ng_failures: "Failed actions",
   ng_faults: "Station faults",
   ng_overTemperature: "Overheating",
+  ng_updates: "Program updates",
+  upVersion: "Version {v}",
+  upLatest: "Nothing newer",
+  upOff: "Update checks are turned off",
+  upOut: "Version {v} is out",
+  upNotes: "What’s new",
+  upRelease: "Open the release page",
+  upInstall: "Update",
+  upAgain: "Try again",
+  upDownloading: "Downloading…",
+  upInstalling: "Installing…",
+  upInstallingNote: "The service stops for some seconds. This page shows the new version by itself",
+  upGoing: "Updating to version {v}",
+  upNoReturn: "The service has not come back after the update. It repairs itself within 10 minutes while you are signed in to Windows",
+  upAuto: "Automatic updates",
+  upAutoHelp: "Installed 24 hours after the release, with the mains on and no outage near",
+  upTryAgain: "The service did not answer. Try again",
+  upRefused: "The service did not take the request. Reload the page",
+  upBrokerOld: "Administrator helper {v} is out of date",
+  upBrokerOldAny: "The administrator helper is out of date",
+  upBrokerGo: "Update the helper",
+  upBrokerWaiting: "Windows asks for your permission. The request may be blinking in the taskbar",
+  up_needs_mains: "The update needs the mains. Install it once the power is back",
+  up_no_pwsh: "The update needs PowerShell 7, and this PC does not have it. Install it first",
+  up_policy_refuses: "Windows does not allow scripts to run here, so the update cannot start. Allow them in PowerShell 7: Set-ExecutionPolicy RemoteSigned -Scope CurrentUser",
+  up_task_rights: "The program may not change its own scheduled task. Install the release by hand once, later updates will work from here",
+  up_other_folder: "This copy runs outside the folder it is installed to, so it cannot update itself. Install the release by hand",
+  up_download_failed: "The update was not downloaded. Check the internet connection and try again",
+  up_bad_signature: "The signature of the download is not genuine. It was deleted and nothing was installed. Wait for the next version",
+  up_bad_file: "The download is damaged. It was deleted and nothing was installed. Try again later",
+  up_withdrawn: "This version was withdrawn, nothing was installed. Wait for the next one",
+  up_disk: "The update could not be written to the disk. Free some space and try again",
+  up_health: "Version {0} did not start, so the previous one was put back. Try again or wait for the next version",
+  up_installer_failed: "Version {0} was not installed, the previous one runs on. Try again or wait for the next version",
+  up_interrupted: "The installation of version {0} was cut half-way, the previous one runs on. Try again",
+  up_hung: "The installation of version {0} took too long and was stopped. Try again or wait for the next version",
+  up_step_failed: "Version {0} is installed, but one of the last steps failed. Run the installer of this release by hand once",
+  up_busy: "An update is already under way. Wait for it to finish",
+  up_off: "Updates are turned off, nothing was installed",
+  up_no_offer: "This version is no longer offered, nothing was installed",
+  up_broker_declined: "You declined the Windows request, the old helper works on. Press the button again to update it",
+  up_broker_refused: "The helper did not accept the update file and stayed as it was. Press the button again to download the file anew",
+  up_broker_failed: "The helper was not updated, the old one works on. Try again",
+  up_broker_manual: "This helper cannot update itself. Run as administrator in the unpacked release folder:",
   modesTestSent: "Test notification sent: it shows for a few seconds at the bottom right of the main screen",
   modesTestNotSent: "Not sent: check that the service is running and try again",
   modesList: "Modes",
@@ -725,17 +780,19 @@ en: {
   dtekOk: "schedule received",
   dtekStale: "stale schedule",
   dtekNone: "no schedule",
-  originManual: "manual",
+  dtekNotInForce: "schedule not in force",
+  dtekMayNotHold: "schedule may not hold",
+  originManual: "set by hand",
   originSingle: "the only one",
   originDetected: "detected by two cuts",
   originRefuted: "manual refuted by two cuts",
   cutsAgainst: "cuts against it: {n}",
   queue: "Queue",
-  yourQueue: "Your queue {q}",
+  yourQueue: "Queue {q}",
   notFixed: "not fixed yet",
   schedule: "Schedule",
-  scheduleLine: "DTEK update {u}, checked {c}, source {s}",
-  none: "none",
+  scheduleLine: "DTEK update {u}, checked {c}",
+  scheduleChecked: "checked {c}",
   sources: "Sources",
   sourcesLine: "schedule file {d}, site {s}",
   nextOutage: "Next planned outage",
@@ -755,9 +812,9 @@ en: {
   plan: "Plan",
   planChanged: "plan changes during this cut: {n}",
   pastCuts: "Past cuts",
-  backOnTime: "usually back at the planned time (last {k} cuts)",
-  backAfter: "usually back {n} min after the plan (last {k} cuts)",
-  backBefore: "usually back {n} min before the plan (last {k} cuts)",
+  backOnTime: "power usually comes back at the planned time",
+  backAfter: "power usually comes back {n} min after the plan",
+  backBefore: "power usually comes back {n} min before the plan",
   siteSays: "The site says",
   outage: "outage",
   fromX: "from {x}",
@@ -777,21 +834,31 @@ en: {
   dtekBannerOff: "Scheduled outage now",
   dtekFromTo: "{a}–{b}",
   dtekCutUntil: "outage until {b}",
-  dtekFirstHalf: "no power for the first 30 min",
-  dtekSecondHalf: "no power for the second 30 min",
-  dtekDetails: "Details",
-  dtekOnUntil: "Power on until {at}",
+  dtekPowerOn: "power on by the schedule",
+  dtekMaybe: "possible outage",
   dtekWasOn: "power was on",
   dtekWasOff: "power was off",
-  dtekSoFar: "Today so far",
+  dtekCutsToday: "Outages today",
+  dtekCutsTomorrow: "Outages tomorrow",
   dtekFact: "{a}–{b} {w}",
+  dtekDetails: "Details",
+  dtekOnUntil: "Power on until {at}",
   dtekBackEarly: "Power is back before the schedule",
   dtekPlannedUntil: "by the schedule until {at}",
   dtekUnplanned: "Outage outside the schedule",
-  dtekPowerOn: "power on",
-  dtekTodayDay: "Today {d}",
-  dtekTomorrowDay: "Tomorrow {d}",
-  dtekNowHour: "current hour",
+  dtekEmergency: "Emergency outages",
+  dtekEmergencyOn: "power can go off at any time",
+  dtekNoPower: "No power",
+  dtekReturnUnknown: "when it will be back is not known",
+  dtekOldNext: "The old schedule has an outage {a}–{b}",
+  dtekOldNoCuts: "The old schedule has no more outages",
+  dtekPlanNext: "The schedule has an outage {a}–{b}",
+  dtekMayNotHoldWhy: "An accident or emergency outages are reported, so the schedule may not be in force.",
+  dtekStaleWhy: "The schedule may not be updated because of emergency outages: it is not in force then.",
+  dtekSiteLink: "DTEK site",
+  dtekBatteryTo: "The battery lasts until about {at}",
+  dtekTodayDay: "Today",
+  dtekTomorrowDay: "Tomorrow",
   legendPlanned: "planned outage",
   forecastLasts: "The battery lasts until {at}, about {p}% left",
   forecastNotLasts: "The battery will not last until {at}",
@@ -799,6 +866,8 @@ en: {
   outageRefresh: "Check the schedule now",
   outageRefreshing: "Checking the schedule…",
   outageRefreshed: "Schedule checked",
+  outageRefreshedOld: "No newer schedule yet",
+  outageRefreshedStale: "A newer schedule came, but it is old too",
   outageReadNetwork: "The schedule address could not be reached, try again",
   outageReadFormat: "The address answered, but not with a schedule the page can read",
   outageReadFailed: "The address refused to give the schedule",
@@ -976,8 +1045,8 @@ en: {
   om_BLE_MAINS: "mains (Bluetooth reading)",},
 uk: {
   appName: "Bluetti Watcher",
-  langEn: "EN",
-  langUk: "УКР",
+  langEn: "English",
+  langUk: "Українська",
   language: "Мова",
   powerMode: "Режим живлення",
   modeAuto: "Авто",
@@ -990,7 +1059,8 @@ uk: {
   modeEcoTip: "Еко-режим зараз",
   modeMax: "Макс",
   modeMaxTip: "Повна продуктивність до зміни мережі",
-  powerLabel: "Живлення",
+  modeAutoHint: "Режим живлення ПК. «Авто» обирає його за мережею, батареєю та вашими правилами.",
+  modeHoldHint: "Режим живлення ПК. «{name}» діє, доки ви не оберете «Авто».",
   planChipText: "Схема живлення «{p}»",
   afterEco: "Після еко",
   afterEcoCustom: "Після еко: схема, задана вручну",
@@ -1156,6 +1226,50 @@ uk: {
   ng_failures: "Збої дій",
   ng_faults: "Несправності станції",
   ng_overTemperature: "Перегрів",
+  ng_updates: "Оновлення програми",
+  upVersion: "Версія {v}",
+  upLatest: "Новішої немає",
+  upOff: "Перевірку оновлень вимкнено",
+  upOut: "Вийшла версія {v}",
+  upNotes: "Що нового",
+  upRelease: "Відкрити сторінку релізу",
+  upInstall: "Оновити",
+  upAgain: "Спробувати ще раз",
+  upDownloading: "Завантаження…",
+  upInstalling: "Встановлення…",
+  upInstallingNote: "Служба зупиниться на кілька секунд. Ця сторінка сама покаже нову версію",
+  upGoing: "Оновлення до версії {v}",
+  upNoReturn: "Служба не повернулася після оновлення. Вона відновиться сама протягом 10 хвилин, поки ви не вийшли з Windows",
+  upAuto: "Автоматичні оновлення",
+  upAutoHelp: "Встановлюються через 24 години після релізу, коли є світло й найближчим часом немає відключення",
+  upTryAgain: "Служба не відповіла. Спробуйте ще раз",
+  upRefused: "Служба не прийняла запит. Перезавантажте сторінку",
+  upBrokerOld: "Помічник адміністратора {v} застарів",
+  upBrokerOldAny: "Помічник адміністратора застарів",
+  upBrokerGo: "Оновити помічника",
+  upBrokerWaiting: "Windows просить вашого дозволу. Вікно запиту може блимати на панелі завдань",
+  up_needs_mains: "Оновлення встановлюється лише від мережі. Встановіть його, коли з’явиться світло",
+  up_no_pwsh: "Щоб оновитися, потрібен PowerShell 7, а на цьому ПК його немає. Спершу встановіть його",
+  up_policy_refuses: "Windows не дозволяє тут запускати скрипти, тож оновлення не почнеться. Дозвольте їх у PowerShell 7: Set-ExecutionPolicy RemoteSigned -Scope CurrentUser",
+  up_task_rights: "Програма не має права змінити власне завдання в планувальнику. Один раз встановіть реліз вручну, далі оновлення працюватимуть звідси",
+  up_other_folder: "Ця копія працює не з теки, куди її встановлено, тож не може оновити себе. Встановіть реліз вручну",
+  up_download_failed: "Оновлення не завантажилося. Перевірте інтернет і спробуйте ще раз",
+  up_bad_signature: "Підпис завантаженого файлу несправжній. Файл видалено, нічого не встановлено. Дочекайтеся наступної версії",
+  up_bad_file: "Завантажений файл пошкоджено. Його видалено, нічого не встановлено. Спробуйте пізніше",
+  up_withdrawn: "Цю версію відкликано, нічого не встановлено. Дочекайтеся наступної",
+  up_disk: "Не вдалося записати оновлення на диск. Звільніть місце й спробуйте ще раз",
+  up_health: "Версія {0} не запустилася, тож повернулася попередня. Спробуйте ще раз або дочекайтеся наступної версії",
+  up_installer_failed: "Версію {0} не встановлено, далі працює попередня. Спробуйте ще раз або дочекайтеся наступної версії",
+  up_interrupted: "Встановлення версії {0} обірвалося, далі працює попередня. Спробуйте ще раз",
+  up_hung: "Встановлення версії {0} тривало надто довго, його зупинено. Спробуйте ще раз або дочекайтеся наступної версії",
+  up_step_failed: "Версію {0} встановлено, але один з останніх кроків не вдався. Один раз запустіть інсталятор цього релізу вручну",
+  up_busy: "Оновлення вже триває. Дочекайтеся, поки воно завершиться",
+  up_off: "Оновлення вимкнено, нічого не встановлено",
+  up_no_offer: "Цю версію вже не пропонують, нічого не встановлено",
+  up_broker_declined: "Ви відхилили запит Windows, далі працює старий помічник. Щоб оновити його, натисніть кнопку ще раз",
+  up_broker_refused: "Помічник не прийняв файл оновлення й лишився без змін. Натисніть кнопку ще раз, і файл завантажиться заново",
+  up_broker_failed: "Помічника не оновлено, далі працює старий. Спробуйте ще раз",
+  up_broker_manual: "Цей помічник не вміє оновлюватися сам. Виконайте від імені адміністратора в розпакованій теці релізу:",
   modesTestSent: "Тестове сповіщення надіслано: воно видно кілька секунд унизу праворуч на головному екрані",
   modesTestNotSent: "Не надіслано: перевірте, що сервіс працює, і спробуйте знову",
   modesList: "Режими",
@@ -1354,17 +1468,19 @@ uk: {
   dtekOk: "графік отримано",
   dtekStale: "графік застарів",
   dtekNone: "графіка немає",
-  originManual: "вручну",
+  dtekNotInForce: "графік не діє",
+  dtekMayNotHold: "графік може не діяти",
+  originManual: "задана вручну",
   originSingle: "єдина",
   originDetected: "визначена за двома відключеннями",
   originRefuted: "задана вручну, спростована двома відключеннями",
   cutsAgainst: "відключень проти: {n}",
   queue: "Черга",
-  yourQueue: "Ваша черга {q}",
+  yourQueue: "Черга {q}",
   notFixed: "ще не визначена",
   schedule: "Графік",
-  scheduleLine: "оновлення ДТЕК {u}, перевірено {c}, джерело {s}",
-  none: "немає",
+  scheduleLine: "оновлення ДТЕК {u}, перевірено {c}",
+  scheduleChecked: "перевірено {c}",
   sources: "Джерела",
   sourcesLine: "файл графіка {d}, сайт {s}",
   nextOutage: "Найближче відключення",
@@ -1384,9 +1500,9 @@ uk: {
   plan: "Графік",
   planChanged: "змін графіка за це відключення: {n}",
   pastCuts: "Минулі відключення",
-  backOnTime: "світло зазвичай повертається за графіком (останніх відключень: {k})",
-  backAfter: "світло зазвичай повертається на {n} хв пізніше графіка (останніх відключень: {k})",
-  backBefore: "світло зазвичай повертається на {n} хв раніше графіка (останніх відключень: {k})",
+  backOnTime: "світло зазвичай повертається за графіком",
+  backAfter: "світло зазвичай повертається на {n} хв пізніше графіка",
+  backBefore: "світло зазвичай повертається на {n} хв раніше графіка",
   siteSays: "Сайт повідомляє",
   outage: "відключення",
   fromX: "з {x}",
@@ -1406,21 +1522,31 @@ uk: {
   dtekBannerOff: "Світла немає за графіком",
   dtekFromTo: "{a}–{b}",
   dtekCutUntil: "відключення до {b}",
-  dtekFirstHalf: "світла не буде перші 30 хв",
-  dtekSecondHalf: "світла не буде другі 30 хв",
-  dtekDetails: "Подробиці",
-  dtekOnUntil: "Світло є до {at}",
+  dtekPowerOn: "світло за графіком є",
+  dtekMaybe: "можливе відключення",
   dtekWasOn: "світло було",
   dtekWasOff: "світла не було",
-  dtekSoFar: "Сьогодні вже",
+  dtekCutsToday: "Відключення сьогодні",
+  dtekCutsTomorrow: "Відключення завтра",
   dtekFact: "{a}–{b} {w}",
+  dtekDetails: "Подробиці",
+  dtekOnUntil: "Світло є до {at}",
   dtekBackEarly: "Світло є раніше графіка",
   dtekPlannedUntil: "за графіком до {at}",
   dtekUnplanned: "Відключення поза графіком",
-  dtekPowerOn: "світло є",
-  dtekTodayDay: "Сьогодні {d}",
-  dtekTomorrowDay: "Завтра {d}",
-  dtekNowHour: "поточна година",
+  dtekEmergency: "Екстрені відключення",
+  dtekEmergencyOn: "світло можуть вимкнути будь-коли",
+  dtekNoPower: "Світла немає",
+  dtekReturnUnknown: "коли ввімкнуть, невідомо",
+  dtekOldNext: "За старим графіком відключення {a}–{b}",
+  dtekOldNoCuts: "У старому графіку відключень більше немає",
+  dtekPlanNext: "За графіком відключення {a}–{b}",
+  dtekMayNotHoldWhy: "Є повідомлення про аварію або екстрені відключення, тому графік може не діяти.",
+  dtekStaleWhy: "Графік може не оновлюватися через екстрені відключення: тоді він не діє.",
+  dtekSiteLink: "Сайт ДТЕК",
+  dtekBatteryTo: "Батареї вистачить приблизно до {at}",
+  dtekTodayDay: "Сьогодні",
+  dtekTomorrowDay: "Завтра",
   legendPlanned: "відключення за графіком",
   forecastLasts: "Батареї вистачить до {at}, залишиться близько {p}%",
   forecastNotLasts: "Батареї не вистачить до {at}",
@@ -1428,6 +1554,8 @@ uk: {
   outageRefresh: "Перевірити графік зараз",
   outageRefreshing: "Перевіряю графік…",
   outageRefreshed: "Графік перевірено",
+  outageRefreshedOld: "Новішого графіка поки немає",
+  outageRefreshedStale: "Є новіший графік, але він теж застарів",
   outageReadNetwork: "Не вдалося зв'язатися з адресою графіка, спробуйте ще раз",
   outageReadFormat: "Адреса відповіла, але не графіком, який сторінка вміє прочитати",
   outageReadFailed: "Адреса відмовилася видати графік",
@@ -1604,12 +1732,11 @@ uk: {
   om_CLOUD_MAINS: "мережа (дані з хмари)",
   om_BLE_MAINS: "мережа (дані з Bluetooth)",},
 };
-// The page's language: the stored choice (an older 'ru' choice becomes 'uk'), else the browser's (uk* = Ukrainian), else English.
+// The page's language: the one picked in Settings (an older 'ru' choice becomes 'uk'), else English.
 function startLang() {
   let stored = null; try { stored = localStorage.getItem('station.lang'); } catch (e) { /* private window */ }
   if (stored === 'ru') { stored = 'uk'; try { localStorage.setItem('station.lang', stored); } catch (e) { /* private window */ } }
-  if (stored === 'en' || stored === 'uk') return stored;
-  return String(navigator.language || '').toLowerCase().startsWith('uk') ? 'uk' : 'en';
+  return stored === 'uk' ? 'uk' : 'en';
 }
 let lang = startLang();
 function t(key, p) { let s = I18N[lang][key] ?? I18N.en[key] ?? key; if (p) for (const k of Object.keys(p)) s = s.split(`{${k}}`).join(String(p[k])); return s; }
@@ -1645,7 +1772,7 @@ function applyStatic() {
   document.querySelectorAll('[data-i18n-title]').forEach((e) => { e.title = t(e.dataset.i18nTitle); });
   document.querySelectorAll('[data-i18n-aria]').forEach((e) => { e.setAttribute('aria-label', t(e.dataset.i18nAria)); });
   document.querySelectorAll('#rangeSeg button').forEach((b) => { b.textContent = b.dataset.h > 24 ? t('daysN', { n: b.dataset.h / 24 }) : t('hoursN', { n: b.dataset.h }); });
-  document.querySelectorAll('#langSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  $('langSel').value = lang;
   $('title').textContent = t('appName');
 }
 // Stretches with no accepted reading inside [t0, end]: exactly where the chart line breaks, i.e. two neighbouring readings more than
@@ -2050,20 +2177,21 @@ function kyivOffsetDiffers(ms) {
   } catch (e) { return false; }
 }
 
-// DTEK Watcher: the planned outages of the house's queue, as the service read them. Every text of the site is escaped.
 // What the station saw in each minute of today up to now: 'on' (mains), 'off' (battery) or 'nd' (no accepted reading within 10 minutes,
 // or one that cannot tell mains).
-// `day0` = the start of today's first minute in ms. A reading holds until the next one, or for one minute before a longer silence.
-function factMinutes(rows, day0, upto) {
-  const m = new Array(Math.max(0, upto)).fill('nd'), gap = 10 * 60000, end = day0 + upto * 60000, ok = rows.filter((r) => r.soc !== null);
+// `minuteAt(ms)` = a moment's minute on today's wall clock (0 before today), so a day of 23 or 25 hours draws right. A reading holds
+// until the next one, or for one minute before a longer silence.
+function factMinutes(rows, minuteAt, upto) {
+  const m = new Array(Math.max(0, upto)).fill('nd'), gap = 10 * 60000, ok = rows.filter((r) => r.soc !== null);
   for (let i = 0; i < ok.length; i++) {
-    const t = Date.parse(ok[i].at), next = i + 1 < ok.length ? Date.parse(ok[i + 1].at) : Date.now();
-    if (next <= day0 || t >= end) continue;
-    const to = next - t <= gap ? next : t + 60000, st = ok[i].mains == null ? 'nd' : ok[i].mains ? 'on' : 'off';
-    for (let k = Math.max(0, Math.floor((t - day0) / 60000)); k < Math.min(upto, Math.ceil((to - day0) / 60000)); k++) m[k] = st;
+    const at = Date.parse(ok[i].at), next = i + 1 < ok.length ? Date.parse(ok[i + 1].at) : Date.now();
+    const to = next - at <= gap ? next : at + 60000, st = ok[i].mains == null ? 'nd' : ok[i].mains ? 'on' : 'off';
+    for (let k = minuteAt(at), till = Math.min(upto, minuteAt(to + 59999)); k < till; k++) m[k] = st;
   }
   return m;
 }
+// DTEK Watcher: the planned outages of the house's queue, as the service read them. Every text of the site is escaped.
+// `hist` = the history rows, for what really happened in the hours already past.
 function renderDtek(w, th, mainsOn, hist) {
   const card = $('dtekCard');
   card.hidden = !w || w.state === 'off';
@@ -2087,29 +2215,34 @@ function renderDtek(w, th, mainsOn, hist) {
   };
   const row = (k, v) => `<div class="rowbar" style="grid-template-columns:150px 1fr"><span class="dim" title="${esc(k)}">${esc(k)}</span><span>${v}</span></div>`;
   const chip = $('dtekChip'), label = { ok: t('dtekOk'), stale: t('dtekStale'), none: t('dtekNone') }[w.state] || w.state;
-  chip.className = 'chip ' + (w.state === 'ok' ? 'ok' : w.state === 'stale' ? 'warn' : 'bad'); chip.lastChild.textContent = label;
+  // a plan not in force (emergency outages) or not confirmed for long is shown as the last one known: nothing here counts on its times
+  // null = the source cannot tell whether the schedule holds (an accident, a part of the region)
+  const emergency = !!w.emergency, maybe = w.emergency === null && w.state !== 'none', doubtful = emergency || maybe || w.state === 'stale';
+  chip.className = 'chip ' + (doubtful ? 'warn' : w.state === 'ok' ? 'ok' : 'bad'); chip.lastChild.textContent = emergency ? t('dtekNotInForce') : maybe ? t('dtekMayNotHold') : label;
   const origin = { manual: t('originManual'), detected: w.queueSource === 'single' ? t('originSingle') : t('originDetected'), 'manual-refuted': t('originRefuted') }[w.queueOrigin] || '';
   const doubt = w.queueContradictions > 0 ? t('cutsAgainst', { n: Number(w.queueContradictions) }) : '';
   const offNow = w.nextStart && Date.parse(w.nextStart) <= nowMs;
   const shown = w.queue ? w.windows.filter((q) => q.queue === w.queue).concat(w.windows.length && !w.windows.some((q) => q.queue === w.queue) ? [w.windows[0]] : []) : w.windows;
   // a schedule in use covers today, so a queue with no text for today is one the schedule does not hold; where the banner
   // would say "no outages" it says that instead (the page does not know the queue's outages), and the list does not repeat it
-  const missing = w.state !== 'none' ? shown.filter((q) => !q.today) : [], queueInBanner = missing.length > 0 && !w.nextStart && mainsOn !== false;
+  const missing = w.state !== 'none' ? shown.filter((q) => !q.today) : [], queueInBanner = missing.length > 0 && !w.nextStart && mainsOn !== false && !emergency;
   // the house's one queue is named first of all; several, or one the schedule does not hold, are named where their days would be
   const mine = missing.length ? '' : w.queue || (shown.length === 1 ? shown[0].queue : '');
   // Details says only what the card does not say above it: a queue named there is not named again, only where it came from
   const originText = [origin, doubt].filter(Boolean).join(', ');
-  let s = w.queue && mine ? (originText ? row(t('queue'), esc(originText)) : '') : row(t('queue'), w.queue ? `${esc(qd(w.queue))} <span class="dim">(${esc(originText)})</span>`
+  let s = w.queue && mine ? (doubt || !['manual', undefined].includes(w.queueOrigin) && w.queueSource !== 'single' ? row(t('queue'), esc(originText)) : '') : row(t('queue'), w.queue ? `${esc(qd(w.queue))} <span class="dim">(${esc(originText)})</span>`
     : w.queues.length ? `${esc(w.queues.map(qd).join(', '))} <span class="dim">(${esc([t('notFixed'), origin].filter(Boolean).join(', '))})</span>` : `<span class="dim">${t('unknown')}</span>`);
   const checked = w.checkedAt || w.collectedAt;
-  if (w.update || checked) s += row(t('schedule'), t('scheduleLine', { u: w.update ? esc(siteAt(w.update)) : t('unknown'), c: checked ? dmy(checked) + ' ' + hm(checked) : t('unknown'), s: esc(w.source ? val(w.source) : t('none')) }));
-  s += row(t('sources'), t('sourcesLine', { d: esc(val(w.datasetState)), s: esc(val(w.siteState)) }));
+  const checkedAt = checked ? at(checked) : t('unknown');
+  if (w.update || checked) s += row(t('schedule'), w.update ? t('scheduleLine', { u: esc(siteAt(w.update)), c: checkedAt }) : t('scheduleChecked', { c: checkedAt }));
+  const fine = (x) => !x || x === 'ok' || x === 'off';
+  if (!fine(w.datasetState) || !fine(w.siteState)) s += row(t('sources'), t('sourcesLine', { d: esc(val(w.datasetState)), s: esc(val(w.siteState)) }));
   // a set of queues: its planned outage is the union, and each interval says which of its queues it came from
   const isSet = (w.queueSet || []).length > 1;
   const nextFrom = isSet ? esc(qd((w.nextQueues || []).join('+'))) : esc(qd(w.nextQueue));
   // the banner names the planned outage, unless it speaks of a cut under way that is not that one; it never says which queues of a set
-  const nextInBanner = offNow || !(mainsOn === false || (w.overdue && mainsOn !== true));
-  if (w.nextStart && (!nextInBanner || !w.queue || isSet)) s += row(t('nextOutage'), (offNow ? `<span class="warn">${t('cutNow')}</span> ${t('untilAt', { at: at(w.nextEnd) })}` : `${dmy(w.nextStart)} ${hm(w.nextStart)}–${endAt(w.nextStart, w.nextEnd)}`) + (w.queue && !isSet ? '' : ` <span class="dim">(${nextFrom})</span>`));
+  const nextInBanner = doubtful || offNow || !(mainsOn === false || (w.overdue && mainsOn !== true));
+  if (!doubtful && w.nextStart && (!nextInBanner || !w.queue || isSet)) s += row(t('nextOutage'), (offNow ? `<span class="warn">${t('cutNow')}</span> ${t('untilAt', { at: at(w.nextEnd) })}` : `${dmy(w.nextStart)} ${hm(w.nextStart)}–${endAt(w.nextStart, w.nextEnd)}`) + (w.queue && !isSet ? '' : ` <span class="dim">(${nextFrom})</span>`));
   else if (!w.nextStart && !nextInBanner && w.state !== 'none' && w.windows.length) s += row(t('nextOutage'), `<span class="dim">${t('noneInSchedule')}</span>`);
   // whether the battery lasts: its own state chip, never "battery lasts: yes"; with the charge at the return known, a line under the banner says it instead
   // the line only stands under an outage banner (planned or not); elsewhere the chip says it, so exactly one of them shows
@@ -2118,27 +2251,15 @@ function renderDtek(w, th, mainsOn, hist) {
   if (w.overdue) {
     // the planned window has ended and mains is still off: the plan no longer says when, the battery alone does
     s += row(t('plannedReturn'), `<s>${dmy(w.plannedReturn)} ${hm(w.plannedReturn)}</s> <span class="bad">${t('overdueBy', { n: Number(w.overdueMin) })}${w.state === 'none' ? ' ' + t('againstLastPlan') : ''}</span>`);
-    s += row(t('battery'), w.batteryUntil ? `${t('batteryUntil', { at: at(w.batteryUntil) })}${th && th.hibernateAt !== undefined ? ` (${t('hibernateAt', { p: Number(th.hibernateAt) })})` : ''}` : `<span class="dim">${t('unknown')}</span>`);
+    if (!doubtful) s += row(t('battery'), w.batteryUntil ? `${t('batteryUntil', { at: at(w.batteryUntil) })}${th && th.hibernateAt !== undefined ? ` (${t('hibernateAt', { p: Number(th.hibernateAt) })})` : ''}` : `<span class="dim">${t('unknown')}</span>`);
     if (w.return) s += row(t('expectedReturn'), `${dmy(w.return)} ${hm(w.return)} <span class="dim">(${t('theSite')})</span>` + lastsText);
-  } else if (w.batteryLasts && !(offNow && mainsOn !== true && w.return && Date.parse(w.return) === Date.parse(w.nextEnd))) s += row(t('expectedReturn'), (w.return ? `${dmy(w.return)} ${hm(w.return)}` : `<span class="dim">${t('unknown')}</span>`) + lastsText);
+  } else if (w.batteryLasts && !(doubtful && !w.return) && !(offNow && mainsOn !== true && w.return && Date.parse(w.return) === Date.parse(w.nextEnd))) s += row(t('expectedReturn'), (w.return ? `${dmy(w.return)} ${hm(w.return)}` : `<span class="dim">${t('unknown')}</span>`) + lastsText);
   if (w.planChanges >= 1) s += row(t('plan'), `<span class="warn">${t('planChanged', { n: Number(w.planChanges) })}</span>`);
   if (w.lateBackMin !== null && w.lateBackMin !== undefined && w.lateCuts >= 3) {
-    const n = Number(w.lateBackMin), k = Number(w.lateCuts);
-    s += row(t('pastCuts'), n === 0 ? t('backOnTime', { k }) : t(n > 0 ? 'backAfter' : 'backBefore', { n: Math.abs(n), k }));
+    const n = Number(w.lateBackMin);
+    s += row(t('pastCuts'), n === 0 ? t('backOnTime') : t(n > 0 ? 'backAfter' : 'backBefore', { n: Math.abs(n) }));
   }
   if (w.outageKind || w.outageEnd) s += row(t('siteSays'), `${esc(w.outageKind || t('outage'))}${w.outageStart ? ' ' + t('fromX', { x: esc(siteAt(w.outageStart)) }) : ''}${w.outageEnd ? ' ' + t('untilAt', { at: esc(siteAt(w.outageEnd)) }) : ''}`);
-  // the days of a shown queue stand above; here only what the list does not say: which queue of a set each interval came from,
-  // the hours the schedule calls possible or unknown (the list and the grid draw outages alone), the day of a queue the list
-  // calls not held, and the queues not shown
-  for (const q of w.windows) {
-    // a set's rows: the day alone as the label (the queue row names the set), the union with where each interval came from
-    const set = String(q.queue).includes('+');
-    const label = (day) => (set ? day : `${qd(q.queue)}, ${day}`);
-    const from = (day) => { const parts = (q.intervals || []).filter((i) => kyivDmy(i.start) === day).map((i) => `${kyivHm(i.start)}-${kyivHm(i.end)}: ${qd(i.queues.join('+'))}`); return set && parts.length ? ` <span class="dim">(${esc(parts.join(', '))})</span>` : ''; };
-    for (const [day, text] of [[w.today, q.today], [w.tomorrow, q.tomorrow]]) {
-      if (!shown.includes(q) || from(day) || /possible|unknown/.test(text) || (text && missing.includes(q))) s += row(label(day), esc(text || t('noData')) + from(day) + kyivTag);
-    }
-  }
   // The banner: no power by the schedule until the outage ends, or power on until the next one; whether the battery lasts.
   const icoOn = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1.5 4 9h3.5L6.5 14.5 12 7H8.5z" fill="currentColor"/></svg>';
   const icoOff = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1.5 4 9h3.5L6.5 14.5 12 7H8.5z" fill="currentColor" opacity=".55"/><path d="M2.5 2.5l11 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -2148,83 +2269,95 @@ function renderDtek(w, th, mainsOn, hist) {
   // window's end (the server's next window skips ended ones) is the planned one running late, and with no schedule known
   // the page cannot tell planned from unplanned, so it says only that the house is on battery
   const known = w.state !== 'none' && w.windows.length > 0;
-  $('dtekPill').innerHTML = (mine ? `<p class="dq">${t('yourQueue', { q: esc(qd(mine)) })}</p>` : '') + (mainsOn === true && offNow ? `<div class="dban ok"><b>${icoOn}${t('dtekBackEarly')}</b><span>${t('dtekPlannedUntil', { at: at(w.nextEnd) })}</span></div>`
+  const off = (title, sub) => `<div class="dban off"><b>${icoOff}${t(title)}</b>${sub ? `<span>${t(sub)}</span>` : ''}</div>`;
+  const inCut = mainsOn === false || (w.overdue && mainsOn !== true);   // overdue = the service counts a cut as running
+  const batteryTo = doubtful && inCut && !w.return && w.batteryUntil;
+  const unknown = w.return ? '' : 'dtekReturnUnknown';   // the site itself may have given the end of the running outage
+  const unsure = emergency ? off('dtekEmergency', mainsOn === false ? unknown : mainsOn === true ? 'dtekEmergencyOn' : '')
+    : !doubtful || queueInBanner ? ''
+    : inCut ? off('dtekNoPower', unknown) : offNow && mainsOn !== true ? off('dtekBannerOff', unknown)
+    : `<div class="dban"><b>${w.nextStart ? t(w.state === 'stale' ? 'dtekOldNext' : 'dtekPlanNext', { a: at(w.nextStart), b: endAt(w.nextStart, w.nextEnd) }) : t(w.state === 'stale' ? 'dtekOldNoCuts' : 'dtekNoCuts')}</b></div>`;
+  $('dtekQueue').textContent = mine ? t('yourQueue', { q: qd(mine) }) : '';
+  const banner = (unsure ? unsure : mainsOn === true && offNow ? `<div class="dban ok"><b>${icoOn}${t('dtekBackEarly')}</b><span>${t('dtekPlannedUntil', { at: at(w.nextEnd) })}</span></div>`
     : mainsOn !== true && !offNow && w.overdue ? `<div class="dban off"><b>${icoOff}${t('dtekBannerOff')}</b><span class="bad">${t('overdueBy', { n: Number(w.overdueMin) })}</span>${lastsHtml}</div>`
     : mainsOn === false && !offNow ? `<div class="dban off"><b>${icoOff}${t(known ? 'dtekUnplanned' : 'gridOff')}</b>${lastsHtml}</div>`
     : !w.nextStart ? (queueInBanner ? `<div class="dban">${missing.map((q) => `<b class="dim">${notHeld(q)}</b>`).join('')}</div>` : w.state !== 'none' && w.windows.length ? `<div class="dban ok"><b>${icoOn}${t('dtekNoCuts')}</b></div>` : '')
     : offNow ? `<div class="dban off"><b>${icoOff}${t('dtekBannerOff')}</b><span>${t('dtekFromTo', { a: at(w.nextStart), b: at(w.nextEnd) })}</span>${lastsHtml}</div>`
     : `<div class="dban ok"><b>${icoOn}${t('dtekOnUntil', { at: at(w.nextStart) })}</b><span>${t('dtekCutUntil', { b: endAt(w.nextStart, w.nextEnd) })}</span></div>`);
-  // under an outage banner (planned or not): the charge expected at the return
-  if (fcAt) {
-    $('dtekPill').innerHTML += `<div class="dfc ${w.batteryLasts === 'yes' ? 'ok' : 'bad'}">${w.batteryLasts === 'yes' ? t('forecastLasts', { at: at(fcAt), p: Number(w.socAtReturn) }) : t('forecastNotLasts', { at: at(fcAt) })}</div>`;
-  }
-  // The schedule of the picked day (today / tomorrow tabs) as 24 hour cells in Kyiv time: an outage hour is amber, a half-hour outage fills its half.
-  const ymd = (day) => day.split('.').reverse().join(''), kyivNow = new Date(nowMs).toISOString();
+  // at the right end of an outage banner: the charge expected at the return, or until when the battery lasts
+  const side = fcAt ? `<span class="dside ${w.batteryLasts === 'yes' ? 'ok' : 'bad'}">${w.batteryLasts === 'yes' ? t('forecastLasts', { at: at(fcAt), p: Number(w.socAtReturn) }) : t('forecastNotLasts', { at: at(fcAt) })}</span>`
+    : unsure && batteryTo ? `<span class="dside">${t('dtekBatteryTo', { at: at(w.batteryUntil) })}</span>` : '';
+  $('dtekPill').innerHTML = side ? banner.replace(/<\/div>$/, `${side}</div>`) : banner;
+  const ymd = (day) => day.split('.').reverse().join('');
   const minOf = (iso, day) => { const d = ymd(kyivDmy(iso)), k = ymd(day); if (d < k) return 0; if (d > k) return 1440; const [h, m] = kyivHm(iso).split(':').map(Number); return h * 60 + m; };
-  const nowMin = minOf(kyivNow, kyivDmy(kyivNow)), nowDay = kyivDmy(kyivNow);
-  const tomorrowPicked = dtekDay === 'tomorrow', day = tomorrowPicked ? w.tomorrow : w.today;
-  // the hours already past, today only: what really happened, hatched over the plan
-  const fact = !tomorrowPicked && day === nowDay && hist && hist.length ? factMinutes(hist, nowMs - nowMs % 60000 - nowMin * 60000, nowMin) : null;
-  const tab = (key, label, has) => `<button data-day="${key}" aria-pressed="${dtekDay === key}">${esc(label)}${has ? '' : ` <span class="dim">${t('noData')}</span>`}</button>`;
-  let grid = shown.length ? `<div class="dtop"><span class="dq">${mine ? '' : `${t('queue')} ${esc(shown.map((q) => qd(q.queue)).join(', '))}`}</span><div class="seg" id="dtekTabs">${tab('today', t('dtekTodayDay', { d: w.today.slice(0, 5) }), shown.some((q) => q.today))}${tab('tomorrow', t('dtekTomorrowDay', { d: w.tomorrow.slice(0, 5) }), shown.some((q) => q.tomorrow))}</div></div>` : '';
-  for (const q of shown) {
-    const text = tomorrowPicked ? q.tomorrow : q.today;
-    const spans = (q.intervals || []).map((i) => [minOf(i.start, day), minOf(i.end, day)]).filter(([a, b]) => b > a);
-    let cells = '';
-    for (let h = 0; h < 24; h++) {
-      const a0 = h * 60, b0 = a0 + 60, cover = spans.map(([a, b]) => [Math.max(a, a0), Math.min(b, b0)]).filter(([a, b]) => b > a).sort((p, q2) => p[0] - q2[0]);
-      const full = cover.length === 1 && cover[0][0] === a0 && cover[0][1] === b0;
-      const fill = cover.length && !full ? `background:linear-gradient(90deg,${cover.map(([a, b]) => `transparent ${(a - a0) / 0.6}%,var(--offc) ${(a - a0) / 0.6}% ${(b - a0) / 0.6}%,transparent ${(b - a0) / 0.6}%`).join(',')}),var(--onc)` : '';
-      const cls = ['c', text ? '' : 'nd', cover.length ? 'off' : '', day === nowDay && nowMin >= a0 && nowMin < b0 ? 'now' : ''].filter(Boolean).join(' ');
-      let over = '', factTip = '';
-      if (fact && a0 < nowMin) {
-        // one line per phase, in order: its clock span, what it was and how long
-        const to = Math.min(b0, nowMin), word = { on: t('dtekWasOn'), off: t('dtekWasOff'), nd: t('noData') }, clock = (k) => `${pad(Math.floor(k / 60) % 24)}:${pad(k % 60)}`;
-        for (let k = a0; k < to;) {
-          let j = k; while (j < to && fact[j] === fact[k]) j++;
-          // every phase layer spans the whole cell and is clipped to its minutes, so the stripes run on across phases
-          over += `<i class="fact ${fact[k]}" style="clip-path:inset(0 ${((b0 - j) / 0.6).toFixed(2)}% 0 ${((k - a0) / 0.6).toFixed(2)}%)"></i>`;
-          factTip += `&#10;${clock(k)}–${clock(j)} ${word[fact[k]]} (${j - k} ${t('uMin')})`; k = j;
-        }
-      }
-      cells += `<div class="${cls}" style="${text ? fill : ''}" title="${pad(h)}:00–${pad((h + 1) % 24)}:00, ${text ? (cover.length ? t('outage') : t('dtekPowerOn')) : t('noData')}${factTip}">${over}<span>${pad(h)}–${pad(h + 1)}</span>${text ? (cover.length ? icoOff : icoOn) : ''}</div>`;
-    }
-    grid += (shown.length > 1 ? `<div class="dq" style="margin:10px 0 6px">${t('queue')} ${esc(qd(q.queue))}</div>` : '') + `<div class="dgrid">${cells}</div>`;
-  }
-  if (shown.length) grid += `<div class="slegend"><span><b style="background:var(--onc);border:1px solid var(--edge)"></b>${t('dtekPowerOn')}</span><span><b style="background:var(--offc)"></b>${t('outage')}</span><span><b style="background:linear-gradient(90deg,var(--offc) 50%,var(--onc) 50%)"></b>${t('dtekFirstHalf')}</span><span><b style="background:linear-gradient(90deg,var(--onc) 50%,var(--offc) 50%)"></b>${t('dtekSecondHalf')}</span><span><b style="outline:2px solid var(--text);outline-offset:-2px"></b>${t('dtekNowHour')}</span>${fact ? `<span><b style="background:repeating-linear-gradient(135deg,rgba(95,173,101,.9) 0 2px,transparent 2px 5px)"></b>${t('dtekWasOn')}</span><span><b style="background:repeating-linear-gradient(135deg,rgba(219,92,92,.9) 0 2px,transparent 2px 5px)"></b>${t('dtekWasOff')}</span>` : ''}<span><b style="background:repeating-linear-gradient(135deg,rgba(139,142,149,.4) 0 2px,transparent 2px 5px)"></b>${t('noData')}</span>${kyivTag}</div>`;
-  // on top: per shown queue, today's and tomorrow's outage windows as times; the 24-hour grid sits in Details
+  const spansOf = (q, day) => (q.intervals || []).map((i) => [minOf(i.start, day), minOf(i.end, day)]).filter(([a, b]) => b > a);
+  // the hours a day's text calls possible or unknown: the intervals hold the outages alone
+  const marksOf = (text) => [...String(text || '').matchAll(/(possible|unknown) (\d\d):(\d\d)-(\d\d):(\d\d)/g)].map((m) => [m[2] * 60 + +m[3], m[4] * 60 + +m[5] || 1440, m[1]]);
   const clock = (k) => (k >= 1440 ? '24:00' : `${pad(Math.floor(k / 60))}:${pad(k % 60)}`);
-  const dayRow = (q, d, text, label) => {
-    const spans = (q.intervals || []).map((i) => [minOf(i.start, d), minOf(i.end, d)]).filter(([a, b]) => b > a);
-    const items = !text ? `<span class="dim">${t('noData')}</span>` : spans.length ? spans.map(([a, b]) => `<span>${t('dtekFromTo', { a: clock(a), b: clock(b) })}</span>`).join('') : `<span>${t('outageDayNone')}</span>`;
-    return `<div class="dday"><span class="dim">${label}</span>${items}</div>`;
+  // what the station saw today up to now, a state per minute, and its stretches of one state
+  const kyivNow = new Date(nowMs).toISOString(), nowDay = kyivDmy(kyivNow), nowMin = minOf(kyivNow, nowDay);
+  const fact = w.today === nowDay && nowMin > 0 && hist && hist.length ? factMinutes(hist, (ms) => minOf(ms, nowDay), nowMin) : null;
+  const word = { on: t('dtekWasOn'), off: t('dtekWasOff'), nd: t('noData'), possible: t('dtekMaybe'), unknown: t('noData') };
+  const stretches = (from, to) => { const r = []; for (let k = from, j; k < to; k = j) { j = k; while (j < to && fact[j] === fact[k]) j++; r.push([k, j, fact[k]]); } return r; };
+  // The grid: 24 hour cells in Kyiv time of the day picked. The plan fills a cell, what happened is the stripes over it; with no schedule
+  // the stripes alone are left. Tomorrow opens once the schedule holds it.
+  const plans = shown.length ? shown : [{ queue: w.queue || '', today: '', tomorrow: '', intervals: [] }];
+  const hasTomorrow = plans.some((q) => q.tomorrow), next = hasTomorrow && dtekDay === w.tomorrow, day = next ? w.tomorrow : w.today;
+  const planned = plans.some((q) => (next ? q.tomorrow : q.today));
+  const cell = (q, h) => {
+    const a0 = h * 60, b0 = a0 + 60, text = next ? q.tomorrow : q.today, pc = (k) => `${((k - a0) / 0.6).toFixed(2)}%`;
+    const cover = spansOf(q, day).map(([a, b]) => [Math.max(a, a0), Math.min(b, b0)]).filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+    const marks = marksOf(text).map(([a, b, x]) => [Math.max(a, a0), Math.min(b, b0), x]).filter(([a, b]) => b > a);   // in the label only
+    const full = cover.length === 1 && cover[0][0] === a0 && cover[0][1] === b0;
+    const fill = text && cover.length && !full ? ` style="background:linear-gradient(90deg,${cover.map(([a, b]) => `transparent ${pc(a)},var(--offc) ${pc(a)} ${pc(b)},transparent ${pc(b)}`).join(',')}),var(--onc)"` : '';
+    const past = fact && !next && a0 < nowMin ? stretches(a0, Math.min(b0, nowMin)) : [];
+    const cls = ['c', text ? '' : 'nd', cover.length ? 'off' : '', day === nowDay && nowMin >= a0 && nowMin < b0 ? 'now' : ''].filter(Boolean).join(' ');
+    const tip = [`${clock(a0)}–${clock(b0)}`, ...(cover.length ? cover.map(([a, b]) => t('dtekFact', { a: clock(a), b: clock(b), w: t('legendPlanned') })) : marks.length ? [] : [t(text ? 'dtekPowerOn' : 'noData')]),
+      ...marks.map(([a, b, x]) => t('dtekFact', { a: clock(a), b: clock(b), w: word[x] })),
+      ...past.map(([a, b, x]) => t('dtekFact', { a: clock(a), b: clock(b), w: word[x] }))].map(esc).join('&#10;');
+    // every stretch spans the whole cell and is clipped to its minutes, so the stripes run on across stretches
+    const over = past.map(([a, b, x]) => `<i class="fact ${x}" style="clip-path:inset(0 ${((b0 - b) / 0.6).toFixed(2)}% 0 ${pc(a)})"></i>`).join('');
+    return `<div class="${cls}"${fill} role="img" aria-label="${tip}" title="${tip}">${over}<span>${pad(h)}–${pad(h + 1)}</span>${!text ? '' : cover.length ? icoOff : icoOn}</div>`;
   };
-  // a queue the schedule does not hold: one line naming it, unless the banner says it
-  const list = shown.map((q) => (missing.includes(q) ? (queueInBanner ? '' : `<div class="dday"><span class="dim">${notHeld(q)}</span></div>`)
-    : (shown.length > 1 ? `<div class="dq">${t('queue')} ${esc(qd(q.queue))}</div>` : '')
-    + dayRow(q, w.today, q.today, t('dtekTodayDay', { d: esc(w.today.slice(0, 5)) })) + dayRow(q, w.tomorrow, q.tomorrow, t('dtekTomorrowDay', { d: esc(w.tomorrow.slice(0, 5)) })))).join('');
-  $('dtekGrid').innerHTML = list ? `<div class="dlist">${list}${kyivTag ? `<div>${kyivTag}</div>` : ''}</div>` : '';
-  // what the hour cells' hover says of the past, as text: one stretch per state
-  if (fact && nowMin > 0) {
-    const word = { on: t('dtekWasOn'), off: t('dtekWasOff'), nd: t('noData') };
-    let past = '';
-    for (let k = 0, j; k < nowMin; k = j) { j = k; while (j < nowMin && fact[j] === fact[k]) j++; past += `<span>${t('dtekFact', { a: clock(k), b: clock(j), w: word[fact[k]] })}</span>`; }
-    grid += `<div class="dday"><span class="dim">${t('dtekSoFar')}</span>${past}</div>`;
+  const tab = (key, label, has) => `<button type="button" data-day="${key}" aria-pressed="${(key === 'tomorrow') === next}"${has ? '' : ` disabled title="${t('noData')}"`}>${label}</button>`;
+  const link = doubtful && w.siteUrl ? `<a class="dsite" href="${esc(w.siteUrl)}" target="_blank" rel="noopener noreferrer">${t('dtekSiteLink')}</a>` : '';
+  const swatch = (css, text) => `<span><b style="background:${css}"></b>${text}</span>`, stripes = (rgb) => `repeating-linear-gradient(135deg,rgba(${rgb}) 0 2px,transparent 2px 5px)`;
+  // a queue the schedule does not hold: one line naming it, unless the banner says it; its cells keep what happened
+  const title = (q) => (missing.includes(q) ? (queueInBanner ? '' : notHeld(q)) : plans.length > 1 ? `${t('queue')} ${esc(qd(q.queue))}` : '');
+  $('dtekTabs').innerHTML = `<div class="seg">${tab('today', t('dtekTodayDay'), true)}${tab('tomorrow', t('dtekTomorrowDay'), hasTomorrow)}</div>`;
+  $('dtekTabs').onclick = (e) => { const b = e.target.closest('[data-day]'); if (b) { dtekDay = b.dataset.day === 'tomorrow' ? w.tomorrow : ''; show(); } };
+  $('dtekGrid').innerHTML = plans.map((q) => `${title(q) && `<div class="dq" style="margin:10px 0 6px">${title(q)}</div>`}<div class="dgrid">${Array.from({ length: 24 }, (_, h) => cell(q, h)).join('')}</div>`).join('')
+    + `<div class="dlegend">${planned ? swatch('var(--offc)', t('legendPlanned')) : ''}`
+    + `${fact && !next ? swatch(stripes('95,173,101,.9'), word.on) + swatch(stripes('219,92,92,.9'), word.off) + swatch(stripes('139,142,149,.4'), word.nd) : ''}${kyivTag ? `<span>${t('kyivTime')}</span>` : ''}</div>${link}`;
+  // Details, first the days as times, every queue's: the outages, the hours called possible or unknown, which queue of a set an
+  // outage came from; the past minutes are each cell's own label
+  let days = doubtful && !emergency ? `<div class="note" style="margin:0 0 6px">${t(maybe ? 'dtekMayNotHoldWhy' : 'dtekStaleWhy')}</div>` : '';
+  const times = (list) => `<span class="ts">${list.map((x) => `<span>${x}</span>`).join('')}</span>`;
+  for (const q of w.windows) {
+    const set = String(q.queue).includes('+');
+    const label = (day) => (set ? day : `${qd(q.queue)}, ${day}`);
+    const own = shown.length === 1 && shown[0] === q;   // the card speaks of this queue alone: its rows need no number and no date
+    const from = (d) => { const parts = (q.intervals || []).filter((i) => kyivDmy(i.start) === d).map((i) => `${kyivHm(i.start)}-${kyivHm(i.end)}: ${qd(i.queues.join('+'))}`); return set && parts.length ? ` <span class="dim">(${esc(parts.join(', '))})</span>` : ''; };
+    for (const [day, text, ofDay] of [[w.today, q.today, t('dtekCutsToday')], [w.tomorrow, q.tomorrow, t('dtekCutsTomorrow')]]) {
+      if (!text) continue;
+      const list = [...spansOf(q, day), ...marksOf(text)].sort((x, y) => x[0] - y[0]).map(([a, b, x]) => (x ? t('dtekFact', { a: clock(a), b: clock(b), w: word[x] }) : t('dtekFromTo', { a: clock(a), b: clock(b) })));
+      days += row(own ? ofDay : label(day), list.length ? times([...list, ...[from(day), kyivTag].filter(Boolean)]) : text === 'no cuts' ? t('outageDayNone') : esc(text));
+    }
   }
-  $('dtekHours').innerHTML = grid;
-  $('dtekHours').onclick =(e) => { const b = e.target.closest('[data-day]'); if (b) { dtekDay = b.dataset.day; show(); } };
-  $('dtekBody').innerHTML = s;
-  $('dtekNote').textContent = notesText(w.notes, w.note);
+  // where the schedule's time came from asks for nothing: no note on the page (the API keeps it)
+  const notes = (w.notes || []).filter((n) => n.code !== 'dtek-update-unreadable');
+  $('dtekBody').innerHTML = days + s;
+  $('dtekNote').textContent = notes.length || !(w.notes || []).length ? notesText(notes, w.note) : '';
 }
-
 // The last answers, so a language switch repaints without a reload or a request.
 let lastNow = null, lastRows = null;
 function show() {
   if (!lastNow) return;
   mpHoldFocus();
   // mains from the last reading, unknown when it is older than 10 minutes
-  const last = lastRows && lastRows.length ? lastRows[lastRows.length - 1] : null;
+  const last = lastRows && lastRows.length ? lastRows[lastRows.length - 1] : null, onDay = document.activeElement?.dataset?.day;
   renderDtek(lastNow.dtekWatcher, lastNow.thresholds, last && Date.now() - Date.parse(last.at) < 600000 ? last.mains ?? null : null, lastRows);
+  if (onDay) ($('dtekTabs').querySelector(`[data-day="${onDay}"]:not([disabled])`) || $('dtekTabs').querySelector('[data-day="today"]'))?.focus({ preventScroll: true });   // the paint made the day buttons anew
   { const l = mpView && $('ms-hibernate-l'); if (l) l.textContent = mpHibText(); }   // painted before the answer that names the level
   { const w = lastNow.dtekWatcher, raw = w && noteDetails(w.notes, w.note); if (raw) $('dtekNote').append(mpCopyDetails(raw)); }
   setupPaint();   // a saved station's first reading closes the setup card
@@ -2272,7 +2405,8 @@ async function fetchAndShow(force, settle) {
     if (back) { downSince = 0; document.body.classList.toggle('down', false); }
     if (changed || force || back || to - lastT > STALE) show();
   } catch (e) {
-    if (!downSince) downSince = Date.now();
+    if (updHolds()) return;   // an update stops the service for some seconds: the updates block says so
+    if (!downSince) downSince = updLostAt || Date.now();
     paintDown();
   }
 }
@@ -2290,11 +2424,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; clearInterval(ecoTimer); ecoTimer = null; }
   else Promise.all([load(true), mpEngine === 'legacy' ? null : mpRefresh()]).then(schedule);
 });
-document.querySelectorAll('#langSeg button').forEach((b) => { b.onclick = () => {
-  lang = b.dataset.lang === 'uk' ? 'uk' : 'en';
+$('langSel').onchange = () => {
+  lang = $('langSel').value === 'uk' ? 'uk' : 'en';
   try { localStorage.setItem('station.lang', lang); } catch (e) { /* private window */ }
   applyStatic(); show();
-}; });
+};
 // The last mode button's refusal stays under the buttons across refreshes until the next mode press, a service that did not
 // answer it until it answers again.
 var modeError = '';
@@ -2429,7 +2563,7 @@ function paintPlanChip(D) {
   if (pc.hidden !== !plan) pc.hidden = !plan;
 }
 var ecoTimer = null; // the eco countdown's one-second tick, stopped while the page is hidden
-var dtekDay = 'today'; // the DTEK tab picked: today or tomorrow
+var dtekDay = ''; // the date picked by Tomorrow: after midnight that date is today, and the grid is back on today
 var introChart = true; // the chart draws its lines in on the first paint and on a range switch, not on the minute repaint
 var cutsOpen = false; // the power cuts table lists every cut the stored history holds, not the last eight
 var rangePicked = false; // a range button pressed on this page: the chart keeps that range even for a silent station
@@ -2875,7 +3009,6 @@ function mpPaintTop() {
     msg.textContent = mine ? mpMsg.text : ''; msg.className = `msg ${mine ? mpMsg.kind : ''}`.trim(); msg.hidden = !mine;
     if (mine && mpMsg.raw) msg.append(mpCopyDetails(mpMsg.raw));
   }
-  $('setCard').hidden = false;
   paintModesV2();
 }
 // The header's power group under v2 reads the same view and presses through the same mpSelect as the panel: Auto and every
@@ -2908,7 +3041,7 @@ function paintModesV2() {
   const key = `${cap}|${lang}|${items.map((m) => `${m.id}=${m.name}`).join('|')}`;
   if (seg.dataset.key !== key) {
     seg.dataset.key = key;
-    const kids = shown.map((m) => { const b = document.createElement('button'); b.dataset.m = m.id; b.textContent = m.name; b.title = m.name; b.onclick = () => mpSelect(m.id); return b; });
+    const kids = shown.map((m) => { const b = document.createElement('button'); b.dataset.m = m.id; b.textContent = m.name; b.title = t(m.id === 'auto' ? 'modeAutoHint' : 'modeHoldHint', { name: m.name }); b.onclick = () => mpSelect(m.id); return b; });
     if (more.length) {
       const s = document.createElement('select');
       s.id = 'modeMore'; s.setAttribute('aria-label', t('modeMore'));
@@ -3192,7 +3325,7 @@ async function mpHibernate(on) {
 // The notification switches (GET and PUT /api/settings/notifications): enabled over every group, each group its own;
 // null until the service answered. The tray and its toasts read the same file at once.
 var mpNotif = null, mpNotifOpen = false;
-const MP_NOTIF_GROUPS = ['mains', 'modeChanges', 'lowBattery', 'failures', 'faults', 'overTemperature'];
+const MP_NOTIF_GROUPS = ['mains', 'modeChanges', 'lowBattery', 'failures', 'faults', 'overTemperature', 'updates'];
 function mpLoadNotif() {
   return fetch('/api/settings/notifications', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     .then((x) => { if (x) mpNotif = x; });
@@ -3370,7 +3503,7 @@ async function mpRefresh(own) {
   const gen = mpGen;
   let r;
   try { r = await fetch('/api/modes', { cache: 'no-store' }); } catch (e) {
-    if (mpView) { mpMsg = { kind: 'bad', text: t('serviceDown', { e: e.message }), down: true }; mpPaintTop(); }
+    if (mpView && !(typeof updHolds === 'function' && updHolds())) { mpMsg = { kind: 'bad', text: t('serviceDown', { e: e.message }), down: true }; mpPaintTop(); }
     return;
   }
   if (r.status === 409) { mpEngine = 'legacy'; mpView = null; $('modesCard').hidden = true; return; }
@@ -3417,7 +3550,7 @@ function mpToggle(open) {
 }
 // --- end of the power modes panel ---
 $('modesMore').addEventListener('toggle', () => mpToggle($('modesMore').open));
-document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', mpPaintAll));
+document.querySelectorAll('#langSel').forEach((e) => e.addEventListener('change', mpPaintAll));
 const modesRead = mpStart().then(() => { if ((window.location || {}).hash === '#modes' && mpView) $('modesMore').open = true; });   // the tray's "Open panel" lands here
 applyStatic();
 // the engine is known before the first paint: the header never shows the legacy state for a moment under v2
@@ -3514,7 +3647,7 @@ $('cloudSignIn').onclick = async () => {
   paintCloud(); scheduleCloud();
 };
 $('cloudSignOut').onclick = async () => { if (!cloudBusy && await cloudPost('/api/cloud/sign-out')) { cloudUrl = ''; paintCloud(); scheduleCloud(); srcLoad(); } };
-document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', paintCloud));
+document.querySelectorAll('#langSel').forEach((e) => e.addEventListener('change', paintCloud));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(cloudTimer); cloudTimer = null; } else loadCloud(); });
 loadCloud();
 // --- end of the cloud sign-in ---
@@ -3527,7 +3660,7 @@ const OS_URL = '/api/settings/outage-schedule', OS_POLLS = 90;
 const OS_EVERY = 30 * 60000;
 // The service's longest address. One far over it never reaches the check that says so: the body is over the HTTP server's limit.
 const OS_MAX_URL = 2048;
-let osView = null, osBusy = false, osMsg = null, osCheck = null;   // osCheck: { st: 'working' | 'done' | 'failed', key, e }
+let osView = null, osBusy = false, osMsg = null, osCheck = null;   // osCheck: { st: 'working' | 'done' | 'old' | 'failed', key, e }
 const OS_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8.6A5.3 5.3 0 1 1 11.6 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.4 1.6v3.2H9.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // A write with the page's guard header: { ok, status, body } with the JSON body when there is one; status 0 = no answer.
 async function osWrite(method, url, body) {
@@ -3564,7 +3697,7 @@ function osPaintMsg() {
 function osPaint() {
   const v = osView;
   $('outageForm').hidden = !v;
-  if (v) { $('setCard').hidden = false; $('setMore').hidden = false; $('outageUrl').placeholder = v.effectiveUrl || ''; }
+  if (v) { $('setMore').hidden = false; $('outageUrl').placeholder = v.effectiveUrl || ''; }
   $('outageSave').disabled = osBusy; $('outageUrl').readOnly = osBusy;
   osPaintCheck();
 }
@@ -3615,7 +3748,7 @@ async function osAwaitRead(before) {
     await new Promise((res) => setTimeout(res, 1000));
     const v = await osLoad();
     if (v && (v.triedAt ?? null) !== before) {
-      load(true);
+      await load(true);
       return osReadSays(v);
     }
   }
@@ -3625,14 +3758,17 @@ async function osAwaitRead(before) {
 async function osRefreshNow() {
   if (osCheck && osCheck.st === 'working') return;
   osCheck = { st: 'working' }; osPaintCheck();
+  const heldPlan = () => { const w = lastNow && lastNow.dtekWatcher; return w ? `${w.collectedAt} ${w.update}` : ''; }, held = heldPlan();
   const before = ((await osLoad()) || {}).triedAt ?? null;
   const r = await osWrite('POST', `${OS_URL}/refresh`);
   osCheck = r.ok ? await osAwaitRead(before) : { st: 'failed', key: osRefusal(r, 'outageCheckTryAgain', 'outageNotChecked') };
+  // the address answered and the schedule is still stale: no green "checked" beside a stale chip, and whether a newer one came
+  if (osCheck.st === 'done' && lastNow && lastNow.dtekWatcher && lastNow.dtekWatcher.state === 'stale') osCheck = { st: 'old', key: heldPlan() === held ? 'outageRefreshedOld' : 'outageRefreshedStale' };
   osPaintCheck();
 }
 $('outageForm').onsubmit = (e) => { e.preventDefault(); osSave(); };
 $('dtekRefresh').onclick = osRefreshNow;
-document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => { osPaintMsg(); osPaintCheck(); }));
+document.querySelectorAll('#langSel').forEach((e) => e.addEventListener('change', () => { osPaintMsg(); osPaintCheck(); }));
 const osReady = osLoad().then((v) => { if (v) $('outageUrl').value = v.url || ''; });
 // --- end of the outage schedule source ---
 
@@ -3662,7 +3798,6 @@ function capPaintMsg() {
 function capPaint() {
   $('capForm').hidden = !capView;
   if (capView) {
-    $('setCard').hidden = false;
     $('setMore').hidden = false;
     $('capWh').placeholder = capView.effectiveCapacityWh > 0 ? uWh(capView.effectiveCapacityWh) : t('capWhNotSet');
   }
@@ -3692,7 +3827,7 @@ async function capSave() {
   capPaint();
 }
 $('capForm').onsubmit = (e) => { e.preventDefault(); capSave(); };
-document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', () => { capPaint(); capPaintMsg(); }));
+document.querySelectorAll('#langSel').forEach((e) => e.addEventListener('change', () => { capPaint(); capPaintMsg(); }));
 const capReady = capLoad();
 // --- end of battery capacity ---
 
@@ -3932,8 +4067,154 @@ $('srcChange').onclick = () => {
   if (card.scrollIntoView) card.scrollIntoView({ block: 'start', behavior: 'smooth' });
   $('setupFind').focus();
 };
-document.querySelectorAll('#langSeg button').forEach((b) => b.addEventListener('click', srcPaint));
+document.querySelectorAll('#langSel').forEach((e) => e.addEventListener('change', srcPaint));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(srcTimer); srcTimer = null; } else srcLoad().then(srcSchedule); });
 const srcReady = srcLoad().then(srcSchedule);
 // --- end of the reading sources and setup ---
+
+// --- updates ---
+// The program's own updates in the Settings card (GET and PUT /api/update, POST .../install and .../broker) and the header's
+// link to them. Asked once a minute while the page is seen, every 2 s while an update or the Windows prompt is under way.
+const UPD_URL = '/api/update', UPD_EVERY = 60000, UPD_FOLLOW = 2000, UPD_REST_MS = 30000;
+// How long an update may keep the service away before the page says that it is down.
+const UPD_BACK_MS = 5 * 60000;
+const UPD_COMMAND = 'pwsh -NoProfile -File install.ps1 -Broker -Apply';
+const UPD_NOTES_ORIGIN = 'https://github.com/';
+let updView = null, updCurrent = '', updGone = false, updSeq = 0, updAskedAt = 0, updTimer = null;
+let updBusy = '';        // the write that is out: 'install', 'broker' or 'auto'
+let updErr = null;       // the last press's own failure: { what, code, text } of a refusal, or { what, key }
+let updRest = false;     // the helper's button rests after a declined prompt
+let updReload = false;   // the service runs another version: this page belongs to the old one
+var updLostAt = 0;       // since when an update keeps the service from answering
+const updRuns = () => !!updView && (updView.state === 'downloading' || updView.state === 'installing');
+// The service may be away for an update: one runs, or the press that starts it is still out.
+function updHolds() { return updBusy === 'install' || (updRuns() && (!updLostAt || Date.now() - updLostAt < UPD_BACK_MS)); }
+const updWaits = () => !!updView && !!updView.broker && updView.broker.state === 'waiting';
+function updSchedule(soon) {
+  clearTimeout(updTimer);
+  const step = soon || updHolds() || updWaits() ? UPD_FOLLOW : UPD_EVERY;
+  // counted from the last request: a page hidden and seen again asks no sooner
+  updTimer = document.hidden || updGone ? null : setTimeout(updLoad, Math.min(step, Math.max(0, updAskedAt + step - Date.now())));
+}
+async function updLoad() {
+  const seq = ++updSeq;
+  updAskedAt = Date.now();
+  try {
+    const r = await fetch(UPD_URL, { cache: 'no-store' }), v = r.ok ? await r.json() : null;
+    if (seq !== updSeq) return;   // a press went out since: its answer is the newer one
+    const away = updLostAt > 0;
+    if (v) { updTake(v); if (away && !updReload) load(true); }   // back with the old version: fresh readings at once
+    else if (r.status === 404) { updView = null; updGone = true; }   // an older service: nothing to ask again
+  } catch (e) {
+    if (seq !== updSeq) return;
+    if (updRuns()) {
+      updLostAt = updLostAt || Date.now();
+      if (!updHolds() && !downSince) load(true);   // away too long: the usual down view, at once
+    }
+  }
+  updPaint(); updSchedule();
+}
+function updTake(v) {
+  const b = v.broker || {};
+  if (updWaits() && b.state !== 'waiting' && b.problem) updRestNow();
+  if (JSON.stringify(v) !== JSON.stringify(updView)) updErr = null;
+  if (updCurrent && updCurrent !== v.current) updReload = true;
+  updCurrent = v.current; updView = v; updLostAt = 0;
+}
+function updRestNow() { updRest = true; setTimeout(() => { updRest = false; updPaint(); }, UPD_REST_MS); }
+// A reload would lose what is being typed: it waits for the editor, the rules or the field to be left.
+function updTyping() {
+  const a = document.activeElement;
+  return !!mpDraft || mpRulesDirty || (!!a && (a.id === 'capWh' || a.id === 'outageUrl'));
+}
+// A problem in the page's words; one the page does not know is a line that says so, the service's text behind the copy icon.
+function updSay(el, kind, p) {
+  let text = '', raw = '';
+  if (p && p.key) text = t(p.key);
+  else if (p) {
+    const k = `up_${String(p.code || '').replace(/-/g, '_')}`;
+    text = has(k) ? t(k, Object.assign({}, p.args)) : '';
+    if (!text || /\{\d\}/.test(text)) { text = t('noteUnknown'); raw = p.text || ''; }
+  }
+  el.className = `msg ${kind}`.trim();
+  if (el.textContent === text) return;   // written only when it changes: a screen reader says it once
+  el.textContent = text;
+  if (raw) el.append(mpCopyDetails(raw));
+}
+function updPaint() {
+  const v = updView, link = $('updChip');
+  $('updBox').hidden = !v;
+  if (!v) { link.hidden = true; return; }
+  if (updReload && !updTyping()) { updReload = false; location.reload(); return; }
+  const off = v.state === 'off', runs = updHolds(), lost = updRuns() && !runs, going = runs || updBusy === 'install';
+  const newer = !!v.latest && v.latest !== v.current && !off && v.state !== 'current';
+  $('updCur').textContent = t('upVersion', { v: v.current });
+  $('updState').textContent = off ? t('upOff') : v.state === 'current' && v.checkedAt ? t('upLatest') : '';
+  link.hidden = !newer || lost;
+  link.textContent = newer ? t(runs ? 'upGoing' : 'upOut', { v: v.latest }) : '';
+  $('updNew').hidden = !newer;
+  $('updOut').textContent = newer ? t('upOut', { v: v.latest }) : '';
+  const url = String(v.notesUrl || ''), go = $('updGo');
+  // the newer release beside its offer; this version's own, for its installer, beside this version
+  for (const [link, shown] of [[$('updNotes'), newer], [$('updFix'), !newer && !off]]) {
+    link.hidden = !shown || !url.startsWith(UPD_NOTES_ORIGIN);
+    if (link.hidden) link.removeAttribute('href'); else link.href = url;
+  }
+  $('updNotes').textContent = t(v.state === 'blocked' ? 'upRelease' : 'upNotes');
+  $('updFix').textContent = t('upRelease');
+  go.hidden = lost || !(v.canInstall || going);
+  go.disabled = going || !!updBusy; go.setAttribute('aria-busy', String(going));
+  go.textContent = t(going ? (v.state === 'installing' ? 'upInstalling' : 'upDownloading') : v.state === 'failed' ? 'upAgain' : 'upInstall');
+  const err = (broker) => (updErr && (updErr.what === 'broker') === broker ? updErr : null), p = off || going ? null : v.problem;
+  if (lost) updSay($('updMsg'), 'bad', { key: 'upNoReturn' });
+  else if (err(false)) updSay($('updMsg'), 'bad', err(false));
+  else if (runs && v.state === 'installing') updSay($('updMsg'), '', { key: 'upInstallingNote' });
+  else updSay($('updMsg'), !p || p.code === 'needs-mains' ? '' : v.state === 'failed' ? 'bad' : 'warn', p);
+  $('updAutoRow').hidden = off;
+  $('updAuto').setAttribute('aria-checked', String(!!v.auto)); $('updAuto').disabled = updBusy === 'auto';
+  const b = v.broker || {}, manual = b.state === 'manual';
+  $('updBroker').hidden = off || !(b.state === 'offered' || b.state === 'waiting' || manual);
+  $('updBrokerName').textContent = b.version ? t('upBrokerOld', { v: b.version }) : t('upBrokerOldAny');
+  $('updBrokerGo').hidden = b.state !== 'offered';
+  $('updBrokerGo').disabled = !!updBusy || updRest || runs;
+  if (manual) updSay($('updBrokerMsg'), '', { code: 'broker-manual' });
+  else if (b.state === 'waiting') updSay($('updBrokerMsg'), '', { key: 'upBrokerWaiting' });
+  else updSay($('updBrokerMsg'), 'bad', err(true) || b.problem);
+  $('updCmd').hidden = !manual;
+  $('updCmdText').textContent = UPD_COMMAND; $('updCmdCopy').textContent = t('modesCopy');
+}
+// One write at a time; the answer is the whole view. A refusal says why in the page's words, and the view it came from is read again.
+async function updWrite(what, method, url, body) {
+  if (updBusy || !updView) return;
+  updBusy = what; updErr = null; updSeq++; updPaint();
+  const r = await osWrite(method, url, body);
+  updBusy = ''; updSeq++; updAskedAt = Date.now();
+  if (r.ok && r.body) updTake(r.body);
+  else if (!r.ok) {
+    const code = r.body && typeof r.body.code === 'string' ? r.body.code : '';
+    updErr = code ? { what, code, text: r.body.message } : { what, key: r.status === 0 || r.status >= 500 ? 'upTryAgain' : 'upRefused' };
+    if (code === 'broker-declined') updRestNow();
+  }
+  updPaint();
+  if (r.status === 409) await updLoad(); else updSchedule(r.ok && what !== 'auto');
+}
+$('updGo').onclick = () => updWrite('install', 'POST', `${UPD_URL}/install`);
+$('updBrokerGo').onclick = () => { if (!updRest) return updWrite('broker', 'POST', `${UPD_URL}/broker`); };
+$('updAuto').onclick = async () => {
+  if (updBusy || !updView) return;
+  const on = !updView.auto;
+  updView = { ...updView, auto: on };   // shown at once; a refused change springs back and says why
+  await updWrite('auto', 'PUT', UPD_URL, { auto: on });
+  if (updErr && updErr.what === 'auto' && updView && updView.auto === on) { updView = { ...updView, auto: !on }; updPaint(); }
+};
+$('updCmdCopy').onclick = () => navigator.clipboard.writeText(UPD_COMMAND).then(() => { $('updCmdCopy').textContent = t('modesCopied'); }, () => {});
+$('updChip').onclick = () => {
+  $('updBox').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const b = [$('updGo'), $('updNotes')].find((e) => !e.hidden && !e.disabled);
+  if (b) b.focus({ preventScroll: true });
+};
+document.querySelectorAll('#langSel').forEach((e) => e.addEventListener('change', updPaint));
+document.addEventListener('visibilitychange', () => updSchedule());
+const updReady = updLoad();
+// --- end of updates ---
 </script></body></html>

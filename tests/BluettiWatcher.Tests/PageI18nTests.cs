@@ -73,6 +73,23 @@ public sealed partial class PageI18nTests
         Assert.Equal(consts, PageCodes.Notes.Order(StringComparer.Ordinal));
     }
 
+    // the codes of GET /api/update's problems; a name or a number the page fills in stands in both languages
+    [Theory]
+    [InlineData("needs-mains,no-pwsh,policy-refuses,task-rights,other-folder,download-failed,bad-signature,bad-file,withdrawn,disk,busy,broker-declined,broker-refused,broker-failed,broker-manual", false)]
+    [InlineData("health,installer-failed,interrupted,hung,step-failed", true)]
+    public void Every_update_problem_has_its_words_in_both_languages(string codes, bool namesTheVersion)
+    {
+        ArgumentNullException.ThrowIfNull(codes);
+        string page = Page().Replace("\r\n", "\n", StringComparison.Ordinal);
+        var (start, ukAt, end) = Blocks(page);
+        foreach (string block in new[] { page[start..ukAt], page[ukAt..end] })
+        {
+            var words = DictEntry().Matches(block).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
+            foreach (string key in codes.Split(',').Select(c => "up_" + c.Replace('-', '_')))
+                Assert.True(words.TryGetValue(key, out string? text) && text.Contains("{0}", StringComparison.Ordinal) == namesTheVersion, key);
+        }
+    }
+
     [Theory]
     [InlineData("Max held back: battery emergency", "max-held", "")]
     [InlineData("Eco held back: battery emergency", "eco-held", "")]
@@ -215,12 +232,15 @@ public sealed partial class PageI18nTests
     private sealed record LangCase(string? Stored, bool GetThrows, bool SetThrows, string? Browser, string ExpectLang, string? ExpectWritten);
 
     [Fact]
-    public void The_language_defaults_to_the_browser_and_remembers_the_choice()
+    public void The_language_is_English_until_another_is_picked_in_Settings()
     {
         string page = Page();
-        // two buttons, English and Ukrainian, and no Russian
-        Assert.Contains("<button data-lang=\"en\" data-i18n=\"langEn\"></button><button data-lang=\"uk\" data-i18n=\"langUk\"></button>", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-lang=\"ru\"", page, StringComparison.Ordinal);
+        // a list on the Settings card, there with the service down too: English and Ukrainian, no Russian; nothing of it in the header
+        string select = "<label for=\"langSel\" data-i18n=\"language\"></label><select id=\"langSel\"><option value=\"en\" data-i18n=\"langEn\"></option><option value=\"uk\" data-i18n=\"langUk\"></option></select>";
+        int card = page.IndexOf("<div class=\"card mp\" id=\"setCard\">", StringComparison.Ordinal), at = page.IndexOf(select, StringComparison.Ordinal);
+        Assert.True(card >= 0 && at > card && at < page.IndexOf("id=\"srcCard\"", StringComparison.Ordinal), $"settings card {card}, language {at}");
+        Assert.DoesNotContain("langSeg", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("value=\"ru\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("langRu", page, StringComparison.Ordinal);
         Assert.Contains("localStorage.setItem('station.lang'", page, StringComparison.Ordinal);   // the switch writes the choice
 
@@ -229,18 +249,16 @@ public sealed partial class PageI18nTests
         {
             new("ru", false, false, "en-US", "uk", "uk"),          // an older Russian choice becomes Ukrainian and is written back
             new("ru", false, true, "en-US", "uk", null),           // ... and a failing write changes nothing else
-            new("en", false, false, "uk-UA", "en", null),          // a stored choice beats the browser
+            new("en", false, false, "uk-UA", "en", null),
             new("uk", false, false, "en-US", "uk", null),
-            new(null, false, false, "uk", "uk", null),
-            new(null, false, false, "uk-UA", "uk", null),
-            new(null, false, false, "UK-ua", "uk", null),
-            new(null, false, false, "ru-RU", "en", null),          // Russian browsers get English
+            new(null, false, false, "uk", "en", null),             // the browser does not choose
+            new(null, false, false, "uk-UA", "en", null),
             new(null, false, false, "en-US", "en", null),
             new(null, false, false, null, "en", null),             // no language at all
-            new("de", false, false, "uk", "uk", null),             // an unknown stored value is ignored
-            new(null, true, false, "uk-UA", "uk", null),           // a throwing localStorage (private window)
+            new("de", false, false, "uk", "en", null),             // an unknown stored value is ignored
+            new(null, true, false, "uk-UA", "en", null),           // a throwing localStorage (private window)
             new(null, true, true, "en-US", "en", null),
-            new("ru", true, true, "uk", "uk", null),
+            new("ru", true, true, "uk", "en", null),
         };
         string json = System.Text.Json.JsonSerializer.Serialize(cases.Select(c => new { stored = c.Stored, get = c.GetThrows, set = c.SetThrows, nav = c.Browser }));
         string script = $$"""
@@ -335,7 +353,7 @@ public sealed partial class PageI18nTests
         Assert.Equal("True", Result("Asia/Tokyo", "oldBrowser"));
         // the schedule rows carry the tag, and only through that check
         Assert.Contains("kyivOffsetDiffers(Date.now()) ?", page, StringComparison.Ordinal);
-        Assert.Contains("from(day) + kyivTag", page, StringComparison.Ordinal);
+        Assert.Contains("[from(day), kyivTag]", page, StringComparison.Ordinal);
     }
 
     // Intl: a formatter is built once per zone and name; an unknown zone gives null, never a throw
@@ -428,7 +446,7 @@ public sealed partial class PageI18nTests
     {
         string page = Page();
         Assert.Contains("const qd = (q) => String(q ?? '').split('+').map((x) => x.replace(/^GPV(?=\\d)/, '')).join(' + ');", page, StringComparison.Ordinal);
-        foreach (string use in new[] { "esc(qd(w.queue))", "w.queues.map(qd)", "esc(qd(w.nextQueue))", "(set ? day : `${qd(q.queue)}, ${day}`)", "row(label(day)", "val(qd(a))", "qd(i.queues.join('+'))" })
+        foreach (string use in new[] { "esc(qd(w.queue))", "w.queues.map(qd)", "esc(qd(w.nextQueue))", "(set ? day : `${qd(q.queue)}, ${day}`)", "row(own ? ofDay : label(day)", "val(qd(a))", "qd(i.queues.join('+'))" })
             Assert.Contains(use, page, StringComparison.Ordinal);
         Assert.DoesNotContain("esc(w.queue)", page, StringComparison.Ordinal);
     }
