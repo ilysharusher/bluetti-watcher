@@ -163,7 +163,7 @@ try {
     $code = Invoke-UpdateInstaller $arguments
     if ($null -eq $code) {
         Write-UpdateLog "the installer did not end within $LimitSec s and was ended; the next run repairs"
-        if ($run -and -not $run.outcome) { $run.reason = 'hung'; Save-UpdateFile $runningFile $run }
+        if ($run -and -not $run.outcome -and -not $run.unstarted) { $run.reason = 'hung'; Save-UpdateFile $runningFile $run }
         exit 1
     }
     Write-UpdateLog "the installer ended with exit code $code"
